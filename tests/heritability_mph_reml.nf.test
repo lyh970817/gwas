@@ -24,7 +24,7 @@ nextflow_pipeline {
             params {
                 outdir = "$outputDir"
                 cohort_manifest = RELATIONAL.cohorts(projectDir, outputDir, 'mph_reml')
-                analysis_manifest = RELATIONAL.analyses(projectDir, outputDir, 'mph_reml', { rows ->
+                input = RELATIONAL.analyses(projectDir, outputDir, 'mph_reml', { rows ->
                     rows[0].association_methods = ''
                     rows[0].heritability_methods = 'mph_reml,mph_reml_ldms'
                 })
@@ -131,7 +131,7 @@ nextflow_pipeline {
             params {
                 outdir = "$outputDir"
                 cohort_manifest = RELATIONAL.cohorts(projectDir, outputDir, 'mph_reuse')
-                analysis_manifest = RELATIONAL.analyses(projectDir, outputDir, 'mph_reuse', { rows ->
+                input = RELATIONAL.analyses(projectDir, outputDir, 'mph_reuse', { rows ->
                     rows.clear()
                     ['mph_first', 'mph_second'].each { analysis_id ->
                         def row = RELATIONAL.analysis(projectDir, 'example_pgen_qt')
@@ -182,7 +182,7 @@ nextflow_pipeline {
             params {
                 outdir = "$outputDir"
                 cohort_manifest = RELATIONAL.cohorts(projectDir, outputDir, 'mph_distinct')
-                analysis_manifest = RELATIONAL.analyses(projectDir, outputDir, 'mph_distinct', { rows ->
+                input = RELATIONAL.analyses(projectDir, outputDir, 'mph_distinct', { rows ->
                     rows.clear()
                     ['mph_two_bins', 'mph_four_bins'].each { analysis_id ->
                         def row = RELATIONAL.analysis(projectDir, 'example_pgen_qt')
@@ -228,7 +228,7 @@ nextflow_pipeline {
             params {
                 outdir = "$outputDir"
                 cohort_manifest = RELATIONAL.cohorts(projectDir, outputDir, 'mph_parity')
-                analysis_manifest = RELATIONAL.analyses(projectDir, outputDir, 'mph_parity', { rows ->
+                input = RELATIONAL.analyses(projectDir, outputDir, 'mph_parity', { rows ->
                     rows[0].association_methods = ''
                     rows[0].heritability_methods = 'gcta_greml_ldms,mph_reml_ldms'
                 })
@@ -298,7 +298,7 @@ nextflow_pipeline {
             params {
                 outdir = "$outputDir"
                 cohort_manifest = RELATIONAL.cohorts(projectDir, outputDir, 'mph_resume')
-                analysis_manifest = RELATIONAL.analyses(projectDir, outputDir, 'mph_resume', { rows ->
+                input = RELATIONAL.analyses(projectDir, outputDir, 'mph_resume', { rows ->
                     rows[0].association_methods = ''
                     rows[0].heritability_methods = 'mph_reml_ldms'
                 })
@@ -367,7 +367,7 @@ nextflow_pipeline {
                     outdir = "$outputDir"
                     def scenario_name = scenario.name.replaceAll(/\W+/, '_')
                     cohort_manifest = RELATIONAL.cohorts(projectDir, outputDir, "mph_options_${scenario_name}")
-                    analysis_manifest = RELATIONAL.analyses(projectDir, outputDir, "mph_options_${scenario_name}", { rows ->
+                    input = RELATIONAL.analyses(projectDir, outputDir, "mph_options_${scenario_name}", { rows ->
                         rows[0].association_methods = ''
                         rows[0].heritability_methods = scenario.heritabilityMethod
                     })

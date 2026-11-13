@@ -42,7 +42,7 @@ nextflow_pipeline {
             params {
                 outdir = "$outputDir"
                 cohort_manifest = inputs.cohort
-                analysis_manifest = inputs.analyses
+                input = inputs.analyses
                 relationship_manifest = inputs.relationships
                 method_options = RELATIONAL.methodOptions(outputDir, 'gcta_bivariate_primary', [
                     analyses: [:],
@@ -93,7 +93,7 @@ nextflow_pipeline {
             params {
                 outdir = "$outputDir"
                 cohort_manifest = RELATIONAL.cohorts(projectDir, outputDir, 'gcta_bivariate_coexistence')
-                analysis_manifest = RELATIONAL.analyses(projectDir, outputDir, 'gcta_bivariate_coexistence', { rows ->
+                input = RELATIONAL.analyses(projectDir, outputDir, 'gcta_bivariate_coexistence', { rows ->
                     def binary = RELATIONAL.analysis(projectDir, 'example_pgen_bt')
                     binary.population_prevalence = 0.1
                     rows << binary
@@ -130,7 +130,7 @@ nextflow_pipeline {
             params {
                 outdir = "$outputDir"
                 cohort_manifest = inputs.cohort
-                analysis_manifest = inputs.analyses
+                input = inputs.analyses
                 relationship_manifest = inputs.relationships
                 method_options = RELATIONAL.methodOptions(outputDir, 'gcta_bivariate_grm_cutoff', [
                     analyses: [:],
@@ -181,7 +181,7 @@ nextflow_pipeline {
                 cohort_manifest = RELATIONAL.cohorts(projectDir, outputDir, 'invalid_pair_cohort', { rows ->
                     rows << RELATIONAL.cohort('example_bfile')
                 })
-                analysis_manifest = RELATIONAL.analyses(projectDir, outputDir, 'invalid_pair_cohort', { rows ->
+                input = RELATIONAL.analyses(projectDir, outputDir, 'invalid_pair_cohort', { rows ->
                     def right = RELATIONAL.analysis(projectDir, 'example_pgen_bt')
                     right.analysis_id = 'example_bfile_bt'
                     right.cohort_id = 'example_bfile'

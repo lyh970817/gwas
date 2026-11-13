@@ -97,7 +97,7 @@ nextflow_pipeline {
                 outdir = "$outputDir"
                 def linked = inputs(outputDir, projectDir, 'ldak_relatedness_shared')
                 cohort_manifest = linked.cohort
-                analysis_manifest = linked.analysis
+                input = linked.analysis
                 method_options = linked.options
             }
         }
@@ -172,7 +172,7 @@ nextflow_pipeline {
                 outdir = "$outputDir"
                 def linked = inputs(outputDir, projectDir, 'ldak_relatedness_distinct')
                 cohort_manifest = linked.cohort
-                analysis_manifest = linked.analysis
+                input = linked.analysis
                 method_options = linked.options
             }
         }
@@ -228,7 +228,7 @@ nextflow_pipeline {
                 outdir = "$outputDir"
                 def linked = inputs(outputDir, projectDir, 'ldak_relatedness_same_weights')
                 cohort_manifest = linked.cohort
-                analysis_manifest = linked.analysis
+                input = linked.analysis
                 method_options = linked.options
             }
         }
@@ -284,7 +284,7 @@ nextflow_pipeline {
                 outdir = "$outputDir"
                 def linked = inputs(outputDir, projectDir, 'ldak_relatedness_different_weights')
                 cohort_manifest = linked.cohort
-                analysis_manifest = linked.analysis
+                input = linked.analysis
                 method_options = linked.options
             }
         }

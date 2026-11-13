@@ -72,7 +72,7 @@ nextflow_pipeline {
                 outdir = "$outputDir"
                 def linked = inputs(outputDir, projectDir, 'ldak_kvik_all', 'all')
                 cohort_manifest = linked.cohort
-                analysis_manifest = linked.analysis
+                input = linked.analysis
                 method_options = linked.options
             }
         }
@@ -164,7 +164,7 @@ nextflow_pipeline {
                 outdir = "$outputDir"
                 def linked = inputs(outputDir, projectDir, 'ldak_kvik_thin_common', 'thin_common')
                 cohort_manifest = linked.cohort
-                analysis_manifest = linked.analysis
+                input = linked.analysis
                 method_options = linked.options
             }
         }
@@ -210,7 +210,7 @@ nextflow_pipeline {
                 outdir = "$outputDir"
                 def linked = inputs(outputDir, projectDir, 'ldak_kvik_provided', 'provided')
                 cohort_manifest = linked.cohort
-                analysis_manifest = linked.analysis
+                input = linked.analysis
                 method_options = linked.options
             }
         }
@@ -250,7 +250,7 @@ nextflow_pipeline {
                 outdir = "$outputDir"
                 def linked = inputs(outputDir, projectDir, 'ldak_kvik_binary', 'all', true)
                 cohort_manifest = linked.cohort
-                analysis_manifest = linked.analysis
+                input = linked.analysis
                 method_options = linked.options
             }
         }

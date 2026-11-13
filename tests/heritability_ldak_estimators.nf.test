@@ -50,7 +50,7 @@ nextflow_pipeline {
                 outdir = "$outputDir"
                 def linked = inputs(outputDir, projectDir)
                 cohort_manifest = linked.cohort
-                analysis_manifest = linked.analysis
+                input = linked.analysis
                 method_options = linked.options
                 save_relatedness_matrices = true
             }
@@ -132,7 +132,7 @@ nextflow_pipeline {
             params {
                 outdir = "$outputDir"
                 cohort_manifest = RELATIONAL.cohorts(projectDir, outputDir, 'ldak_adjustment_resume')
-                analysis_manifest = RELATIONAL.analyses(projectDir, outputDir, 'ldak_adjustment_resume', { rows ->
+                input = RELATIONAL.analyses(projectDir, outputDir, 'ldak_adjustment_resume', { rows ->
                     rows.clear()
                     def analysis = RELATIONAL.analysis(projectDir, 'example_pgen_bt')
                     analysis.analysis_id = 'adjustment_resume'
@@ -163,7 +163,7 @@ nextflow_pipeline {
                 analysis.quant_covariates = changedCovariates
                 rows << analysis
             })
-            def changedTrace = RESUME.rerun(outputDir, [analysis_manifest: changedManifest])
+            def changedTrace = RESUME.rerun(outputDir, [input: changedManifest])
             def individual = new File(params.outdir.toString(), 'heritability/individual')
             assertAll(
                 { assert workflow.success },

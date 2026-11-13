@@ -15,7 +15,7 @@ nextflow_pipeline {
             params {
                 outdir = "$outputDir"
                 cohort_manifest = RELATIONAL.cohorts(projectDir, outputDir, 'internal_summary_routes')
-                analysis_manifest = RELATIONAL.analyses(projectDir, outputDir, 'internal_summary_routes') { rows ->
+                input = RELATIONAL.analyses(projectDir, outputDir, 'internal_summary_routes') { rows ->
                     rows.clear()
                     def quantitative = RELATIONAL.analysis(projectDir, 'example_pgen_qt')
                     quantitative.association_methods = 'gcta_fastgwa'

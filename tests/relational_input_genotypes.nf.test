@@ -36,7 +36,7 @@ nextflow_pipeline {
                     cohort_manifest = RELATIONAL.cohorts(projectDir, outputDir, "${encoding}_association", { rows ->
                         rows[0] = RELATIONAL.cohort(fixture.cohort)
                     })
-                    analysis_manifest = RELATIONAL.analyses(projectDir, outputDir, "${encoding}_association", { rows ->
+                    input = RELATIONAL.analyses(projectDir, outputDir, "${encoding}_association", { rows ->
                         rows[0].analysis_id = "${fixture.cohort}_relational_qt"
                         rows[0].cohort_id = fixture.cohort
                     })
@@ -86,7 +86,7 @@ nextflow_pipeline {
                 cohort_manifest = RELATIONAL.cohorts(projectDir, outputDir, "coexistence", { rows ->
                     rows[0] = RELATIONAL.cohort('example_pgen')
                 })
-                analysis_manifest = RELATIONAL.analyses(projectDir, outputDir, "coexistence", { rows ->
+                input = RELATIONAL.analyses(projectDir, outputDir, "coexistence", { rows ->
                     rows[0].analysis_id = 'example_pgen_coexistence_qt'
                     rows[0].association_methods = 'regenie,ldak_kvik'
                 })
@@ -120,7 +120,7 @@ nextflow_pipeline {
                     rows[0] = RELATIONAL.cohort('example_bfile')
                     rows[0].genotype_view_id = 'biofuse:52d1d326413775cd'
                 })
-                analysis_manifest = RELATIONAL.analyses(projectDir, outputDir, "declared_identity", { rows ->
+                input = RELATIONAL.analyses(projectDir, outputDir, "declared_identity", { rows ->
                     rows[0].analysis_id = 'example_bfile_declared_qt'
                     rows[0].cohort_id = 'example_bfile'
                 })
@@ -150,7 +150,7 @@ nextflow_pipeline {
                     rows[0] = RELATIONAL.cohort('example_bfile')
                     rows[0].genotype_view_id = 'biofuse:52d1d326413775cd'
                 })
-                analysis_manifest = RELATIONAL.analyses(projectDir, outputDir, "declared_identity_kvik", { rows ->
+                input = RELATIONAL.analyses(projectDir, outputDir, "declared_identity_kvik", { rows ->
                     rows[0].analysis_id = 'example_bfile_declared_kvik_qt'
                     rows[0].cohort_id = 'example_bfile'
                     rows[0].association_methods = 'ldak_kvik'
@@ -192,7 +192,7 @@ nextflow_pipeline {
                     twin.cohort_id = 'example_bfile_twin'
                     rows << twin
                 })
-                analysis_manifest = RELATIONAL.analyses(projectDir, outputDir, "shared_identity", { rows ->
+                input = RELATIONAL.analyses(projectDir, outputDir, "shared_identity", { rows ->
                     def template = rows[0]
                     rows.clear()
                     ['example_bfile', 'example_bfile_twin'].each { cohort ->
@@ -241,7 +241,7 @@ nextflow_pipeline {
                     twin.cohort_id = 'example_pgen_twin'
                     rows << twin
                 })
-                analysis_manifest = RELATIONAL.analyses(projectDir, outputDir, "shared_projection", { rows ->
+                input = RELATIONAL.analyses(projectDir, outputDir, "shared_projection", { rows ->
                     def template = rows[0]
                     rows.clear()
                     ['example_pgen', 'example_pgen_twin'].each { cohort ->
@@ -300,7 +300,7 @@ nextflow_pipeline {
                     rows[0] = RELATIONAL.cohort('example_pgen')
                     rows[0].cohort_id = 'identity_cache'
                 })
-                analysis_manifest = RELATIONAL.analyses(projectDir, outputDir, "identity_cache", { rows ->
+                input = RELATIONAL.analyses(projectDir, outputDir, "identity_cache", { rows ->
                     rows[0].analysis_id = 'identity_cache_qt'
                     rows[0].cohort_id = 'identity_cache'
                     rows[0].association_methods = 'regenie'
@@ -428,7 +428,7 @@ nextflow_pipeline {
                 params {
                     outdir = "$outputDir"
                     cohort_manifest = RELATIONAL.cohorts(projectDir, outputDir, "invalid_genotypes_${index}", { rows -> invalid.mutate(rows, outputDir, projectDir) })
-                    analysis_manifest = RELATIONAL.analyses(projectDir, outputDir, "invalid_genotypes_${index}")
+                    input = RELATIONAL.analyses(projectDir, outputDir, "invalid_genotypes_${index}")
                 }
             }
 
@@ -463,7 +463,7 @@ nextflow_pipeline {
                     'vcf_index',
                     'unused.vcf.gz.tbi',
                 )
-                analysis_manifest = RELATIONAL.analyses(projectDir, outputDir, "unexpected_vcf_index")
+                input = RELATIONAL.analyses(projectDir, outputDir, "unexpected_vcf_index")
             }
         }
 

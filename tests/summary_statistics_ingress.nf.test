@@ -12,7 +12,7 @@ nextflow_pipeline {
             params {
                 outdir = "$outputDir"
                 cohort_manifest = null
-                analysis_manifest = null
+                input = null
                 summary_statistics_manifest = RELATIONAL.summaryStatistics(projectDir, outputDir, 'pipeline_external_ingress', { rows ->
                     rows[0].source = resources.quantitative
                     def second = new LinkedHashMap(rows[0])
@@ -58,7 +58,7 @@ nextflow_pipeline {
             params {
                 outdir = "$outputDir"
                 cohort_manifest = null
-                analysis_manifest = null
+                input = null
                 summary_statistics_manifest = RELATIONAL.summaryStatistics(projectDir, outputDir, 'summary_resume_base')
                 reference_catalog = resources.catalog
                 method_options = RELATIONAL.methodOptions(outputDir, 'summary_resume_base', [
