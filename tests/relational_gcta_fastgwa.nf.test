@@ -28,7 +28,7 @@ nextflow_pipeline {
             params {
                 outdir = "$outputDir"
                 cohort_manifest = RELATIONAL.cohorts(projectDir, outputDir, 'gcta_fastgwa_routes')
-                analysis_manifest = RELATIONAL.analyses(projectDir, outputDir, 'gcta_fastgwa_routes', { rows ->
+                input = RELATIONAL.analyses(projectDir, outputDir, 'gcta_fastgwa_routes', { rows ->
                     def equivalent = new LinkedHashMap(rows[0])
                     equivalent.analysis_id = 'fastgwa_equivalent'
                     rows << equivalent
@@ -120,7 +120,7 @@ nextflow_pipeline {
             params {
                 outdir = "$outputDir"
                 cohort_manifest = RELATIONAL.cohorts(projectDir, outputDir, 'gcta_sparse_resume')
-                analysis_manifest = RELATIONAL.analyses(projectDir, outputDir, 'gcta_sparse_resume', { rows ->
+                input = RELATIONAL.analyses(projectDir, outputDir, 'gcta_sparse_resume', { rows ->
                     rows[0].association_methods = 'gcta_fastgwa'
                     rows[0].heritability_methods = ''
                 })
@@ -162,7 +162,7 @@ nextflow_pipeline {
             params {
                 outdir = "$outputDir"
                 cohort_manifest = RELATIONAL.cohorts(projectDir, outputDir, 'gcta_combined_dense_parent')
-                analysis_manifest = RELATIONAL.analyses(projectDir, outputDir, 'gcta_combined_dense_parent', { rows ->
+                input = RELATIONAL.analyses(projectDir, outputDir, 'gcta_combined_dense_parent', { rows ->
                     rows[0].association_methods = 'gcta_fastgwa'
                     rows[0].heritability_methods = 'gcta_greml'
                 })

@@ -52,7 +52,7 @@ nextflow_pipeline {
             params {
                 outdir = "$outputDir"
                 cohort_manifest = null
-                analysis_manifest = null
+                input = null
                 summary_statistics_manifest = manifests.summary
                 relationship_manifest = manifests.relationship
                 reference_catalog = manifests.catalog
@@ -100,7 +100,7 @@ nextflow_pipeline {
             params {
                 outdir = "$outputDir"
                 cohort_manifest = null
-                analysis_manifest = null
+                input = null
                 summary_statistics_manifest = manifests.summary
                 relationship_manifest = manifests.relationship
                 reference_catalog = manifests.catalog

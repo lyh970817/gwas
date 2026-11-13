@@ -66,7 +66,7 @@ nextflow_pipeline {
                 outdir = "$outputDir"
                 def linked = inputs(outputDir, projectDir)
                 cohort_manifest = linked.cohort
-                analysis_manifest = linked.analysis
+                input = linked.analysis
                 method_options = linked.options
             }
         }

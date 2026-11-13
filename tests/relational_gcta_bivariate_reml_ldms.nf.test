@@ -82,7 +82,7 @@ nextflow_pipeline {
             params {
                 outdir = "$outputDir"
                 cohort_manifest = inputs.cohort
-                analysis_manifest = inputs.analyses
+                input = inputs.analyses
                 relationship_manifest = inputs.relationships
                 method_options = inputs.options
                 gcta_grm_parts = 1
@@ -124,7 +124,7 @@ nextflow_pipeline {
             params {
                 outdir = "$outputDir"
                 cohort_manifest = inputs.cohort
-                analysis_manifest = inputs.analyses
+                input = inputs.analyses
                 relationship_manifest = inputs.relationships
                 method_options = inputs.options
                 gcta_grm_parts = 1
@@ -161,7 +161,7 @@ nextflow_pipeline {
             params {
                 outdir = "$outputDir"
                 cohort_manifest = inputs.cohort
-                analysis_manifest = inputs.analyses
+                input = inputs.analyses
                 relationship_manifest = inputs.relationships
                 method_options = inputs.options
                 gcta_grm_parts = 1
@@ -198,7 +198,7 @@ nextflow_pipeline {
             params {
                 outdir = "$outputDir"
                 cohort_manifest = inputs.cohort
-                analysis_manifest = inputs.analyses
+                input = inputs.analyses
                 relationship_manifest = inputs.relationships
                 method_options = inputs.options
                 gcta_grm_parts = 1
@@ -247,7 +247,7 @@ nextflow_pipeline {
             params {
                 outdir = "$outputDir"
                 cohort_manifest = inputs.cohort
-                analysis_manifest = inputs.analyses
+                input = inputs.analyses
                 relationship_manifest = inputs.relationships
                 method_options = inputs.options
                 gcta_grm_parts = 1

@@ -30,7 +30,7 @@ nextflow_pipeline {
                     rows[0].bim = bundle.bim
                     rows[0].fam = bundle.fam
                 })
-                analysis_manifest = RELATIONAL.analyses(projectDir, outputDir, 'ldak_kvik_defaults', { rows ->
+                input = RELATIONAL.analyses(projectDir, outputDir, 'ldak_kvik_defaults', { rows ->
                     rows[0] = RELATIONAL.analysis(projectDir, 'example_bfile_qt')
                     def binary = RELATIONAL.analysis(projectDir, 'example_pgen_bt')
                     binary.cohort_id = rows[0].cohort_id
@@ -95,7 +95,7 @@ nextflow_pipeline {
                     second.fam = secondBundle.fam
                     rows << second
                 })
-                analysis_manifest = RELATIONAL.analyses(projectDir, outputDir, 'ldak_kvik_thin_reuse', { rows ->
+                input = RELATIONAL.analyses(projectDir, outputDir, 'ldak_kvik_thin_reuse', { rows ->
                     rows[0] = RELATIONAL.analysis(projectDir, 'example_bfile_qt')
                     rows[0].cohort_id = 'view_a'
 
@@ -164,7 +164,7 @@ nextflow_pipeline {
                     rows[0].bim = bundle.bim
                     rows[0].fam = bundle.fam
                 })
-                analysis_manifest = RELATIONAL.analyses(projectDir, outputDir, 'ldak_kvik_thin_resume', { rows ->
+                input = RELATIONAL.analyses(projectDir, outputDir, 'ldak_kvik_thin_resume', { rows ->
                     rows[0] = RELATIONAL.analysis(projectDir, 'example_bfile_qt')
                     rows[0].analysis_id = 'thin_resume'
                     rows[0].cohort_id = 'resume_view'
@@ -192,7 +192,7 @@ nextflow_pipeline {
                 rows[0].association_methods = 'ldak_kvik'
                 rows[0].heritability_methods = ''
             })
-            def phenotypeTrace = RESUME.rerun(outputDir, [analysis_manifest: phenotypeManifest])
+            def phenotypeTrace = RESUME.rerun(outputDir, [input: phenotypeManifest])
 
             def changedBundle = RELATIONAL.twoChromosomePlink1(projectDir, outputDir, 'ldak_kvik_thin_resume_changed_view')
             def changedBim = new File(changedBundle.bim)
@@ -209,7 +209,7 @@ nextflow_pipeline {
             })
             def genotypeTrace = RESUME.rerun(outputDir, [
                 cohort_manifest: genotypeManifest,
-                analysis_manifest: phenotypeManifest,
+                input: phenotypeManifest,
             ])
 
             assertAll(
@@ -247,7 +247,7 @@ nextflow_pipeline {
                     rows[0].bim = bundle.bim
                     rows[0].fam = bundle.fam
                 })
-                analysis_manifest = RELATIONAL.analyses(projectDir, outputDir, 'ldak_kvik_step1_resume', { rows ->
+                input = RELATIONAL.analyses(projectDir, outputDir, 'ldak_kvik_step1_resume', { rows ->
                     rows[0] = RELATIONAL.analysis(projectDir, 'example_bfile_qt')
                     rows[0].analysis_id = 'kvik_resume_a'
                     rows[0].cohort_id = 'kvik_resume_view'
@@ -295,7 +295,7 @@ nextflow_pipeline {
                 second.phenotype = changedPhenotype
                 rows << second
             })
-            def phenotypeRun = RESUME.rerunWithOutputs(outputDir, [analysis_manifest: phenotypeManifest], 'GWASLAB_HARMONIZE')
+            def phenotypeRun = RESUME.rerunWithOutputs(outputDir, [input: phenotypeManifest], 'GWASLAB_HARMONIZE')
             def expectedOutputs = ['kvik_resume_a--ldak_kvik', 'kvik_resume_b--ldak_kvik']
 
             assertAll(
@@ -353,7 +353,7 @@ nextflow_pipeline {
                     rows[0].bim = bundle.bim
                     rows[0].fam = bundle.fam
                 })
-                analysis_manifest = RELATIONAL.analyses(projectDir, outputDir, 'ldak_kvik_prediction_identity', { rows ->
+                input = RELATIONAL.analyses(projectDir, outputDir, 'ldak_kvik_prediction_identity', { rows ->
                     rows[0] = RELATIONAL.analysis(projectDir, 'example_bfile_qt')
                     ['all_reuse', 'thin_common', 'provided_a', 'provided_same_path', 'provided_b', 'provided_changed'].each { analysisId ->
                         def analysis = new LinkedHashMap(rows[0])
@@ -418,7 +418,7 @@ nextflow_pipeline {
                 params {
                     outdir = "$outputDir"
                     cohort_manifest = RELATIONAL.cohorts(projectDir, outputDir, "ldak_options_${scenario.name.replace(' ', '_')}")
-                    analysis_manifest = RELATIONAL.analyses(projectDir, outputDir, "ldak_options_${scenario.name.replace(' ', '_')}", { rows ->
+                    input = RELATIONAL.analyses(projectDir, outputDir, "ldak_options_${scenario.name.replace(' ', '_')}", { rows ->
                         rows[0].association_methods = 'ldak_kvik'
                         rows[0].heritability_methods = ''
                     })

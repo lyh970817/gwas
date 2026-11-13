@@ -13,7 +13,7 @@ nextflow_pipeline {
             params {
                 outdir = "$outputDir"
                 cohort_manifest = RELATIONAL.cohorts(projectDir, outputDir, 'gcta_greml_ldms_defaults')
-                analysis_manifest = RELATIONAL.analyses(projectDir, outputDir, 'gcta_greml_ldms_defaults', { rows ->
+                input = RELATIONAL.analyses(projectDir, outputDir, 'gcta_greml_ldms_defaults', { rows ->
                     def binary = RELATIONAL.analysis(projectDir, 'example_pgen_bt')
                     binary.population_prevalence = 0.1
                     rows << binary
@@ -74,7 +74,7 @@ nextflow_pipeline {
             params {
                 outdir = "$outputDir"
                 cohort_manifest = RELATIONAL.cohorts(projectDir, outputDir, 'gcta_greml_ldms_overrides')
-                analysis_manifest = RELATIONAL.analyses(projectDir, outputDir, 'gcta_greml_ldms_overrides', { rows ->
+                input = RELATIONAL.analyses(projectDir, outputDir, 'gcta_greml_ldms_overrides', { rows ->
                     ['same_settings', 'different_region', 'different_bins', 'different_edges'].each { analysis_id ->
                         def analysis = new LinkedHashMap(rows[0])
                         analysis.analysis_id = analysis_id

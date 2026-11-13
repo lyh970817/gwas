@@ -42,7 +42,7 @@ nextflow_pipeline {
                     outdir = "$outputDir"
                     def linked = manifests(outputDir, projectDir, "regenie_schema_${scenario.mode}", { _rows -> })
                     cohort_manifest = linked.cohort
-                    analysis_manifest = linked.analysis
+                    input = linked.analysis
                     regenie_step1_mode = scenario.mode
                     regenie_step1_jobs = scenario.jobs
                 }
@@ -74,7 +74,7 @@ nextflow_pipeline {
                     rows << custom
                 })
                 cohort_manifest = linked.cohort
-                analysis_manifest = linked.analysis
+                input = linked.analysis
                 method_options = RELATIONAL.methodOptions(outputDir, 'regenie_method_options', [
                     example_pgen_bt_custom: [regenie: [step1_bsize: 2000, firth: false, min_mac: 5]],
                 ])
@@ -113,7 +113,7 @@ nextflow_pipeline {
                 outdir = "$outputDir"
                 def linked = manifests(outputDir, projectDir, 'regenie_invalid_quantitative_firth', { _rows -> })
                 cohort_manifest = linked.cohort
-                analysis_manifest = linked.analysis
+                input = linked.analysis
                 method_options = RELATIONAL.methodOptions(outputDir, 'regenie_invalid_quantitative_firth', [
                     example_pgen_qt: [regenie: [firth: false]],
                 ])
@@ -145,7 +145,7 @@ nextflow_pipeline {
                     rows[0].cat_covariates = RELATIONAL.threeLevelCategoricalCovariates(projectDir, outputDir)
                 })
                 cohort_manifest = linked.cohort
-                analysis_manifest = linked.analysis
+                input = linked.analysis
             }
         }
 
@@ -179,7 +179,7 @@ nextflow_pipeline {
                     rows << binary
                 })
                 cohort_manifest = linked.cohort
-                analysis_manifest = linked.analysis
+                input = linked.analysis
             }
         }
 
@@ -235,7 +235,7 @@ nextflow_pipeline {
                     rows << reuse
                 })
                 cohort_manifest = linked.cohort
-                analysis_manifest = linked.analysis
+                input = linked.analysis
                 method_options = RELATIONAL.methodOptions(outputDir, 'regenie_reuse', [
                     example_pgen_qt_reuse: [regenie: [min_mac: 5]],
                 ])
@@ -278,7 +278,7 @@ nextflow_pipeline {
                     rows << withoutCovariates
                 })
                 cohort_manifest = linked.cohort
-                analysis_manifest = linked.analysis
+                input = linked.analysis
             }
         }
 
@@ -312,7 +312,7 @@ nextflow_pipeline {
                     rows << second
                 })
                 cohort_manifest = linked.cohort
-                analysis_manifest = linked.analysis
+                input = linked.analysis
             }
         }
 
@@ -337,7 +337,7 @@ nextflow_pipeline {
                 second.phenotype = changedPhenotype
                 rows << second
             })
-            def phenotypeRun = RESUME.rerunWithOutputs(outputDir, [analysis_manifest: phenotypeManifest], 'GWASLAB_HARMONIZE')
+            def phenotypeRun = RESUME.rerunWithOutputs(outputDir, [input: phenotypeManifest], 'GWASLAB_HARMONIZE')
             def expectedOutputs = ['regenie_resume_a--regenie', 'regenie_resume_b--regenie']
 
             assertAll(
@@ -381,7 +381,7 @@ nextflow_pipeline {
                 outdir = "$outputDir"
                 def linked = manifests(outputDir, projectDir, 'regenie_chunked', { _rows -> })
                 cohort_manifest = linked.cohort
-                analysis_manifest = linked.analysis
+                input = linked.analysis
             }
         }
 

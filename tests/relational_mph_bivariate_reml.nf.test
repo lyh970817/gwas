@@ -82,7 +82,7 @@ nextflow_pipeline {
             params {
                 outdir = "$outputDir"
                 cohort_manifest = inputs.cohort
-                analysis_manifest = inputs.analyses
+                input = inputs.analyses
                 relationship_manifest = inputs.relationships
                 method_options = inputs.options
                 gcta_grm_parts = 1
@@ -171,7 +171,7 @@ nextflow_pipeline {
             params {
                 outdir = "$outputDir"
                 cohort_manifest = inputs.cohort
-                analysis_manifest = inputs.analyses
+                input = inputs.analyses
                 relationship_manifest = inputs.relationships
                 method_options = inputs.options
                 gcta_grm_parts = 1
@@ -244,7 +244,7 @@ nextflow_pipeline {
             params {
                 outdir = "$outputDir"
                 cohort_manifest = inputs.cohort
-                analysis_manifest = inputs.analyses
+                input = inputs.analyses
                 relationship_manifest = inputs.relationships
                 method_options = RELATIONAL.methodOptions(outputDir, 'mph_bivariate_dedup', [
                     analyses: [example_pgen_qt: [gcta: [ld_score_region_kb: 50, ld_bins: 2, ldms_maf_edges: [0.0, 0.5]], mph: [seed: 7]]],
@@ -311,7 +311,7 @@ nextflow_pipeline {
             params {
                 outdir = "$outputDir"
                 cohort_manifest = inputs.cohort
-                analysis_manifest = inputs.analyses
+                input = inputs.analyses
                 relationship_manifest = inputs.relationships
                 method_options = inputs.options
                 gcta_grm_parts = 1
@@ -344,7 +344,7 @@ nextflow_pipeline {
             params {
                 outdir = "$outputDir"
                 cohort_manifest = inputs.cohort
-                analysis_manifest = inputs.analyses
+                input = inputs.analyses
                 relationship_manifest = inputs.relationships
                 method_options = inputs.options
                 gcta_grm_parts = 1
@@ -395,7 +395,7 @@ nextflow_pipeline {
             params {
                 outdir = "$outputDir"
                 cohort_manifest = inputs.cohort
-                analysis_manifest = inputs.analyses
+                input = inputs.analyses
                 relationship_manifest = inputs.relationships
                 method_options = inputs.options
                 gcta_grm_parts = 1

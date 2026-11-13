@@ -34,7 +34,7 @@ nextflow_pipeline {
             params {
                 outdir = "$outputDir"
                 cohort_manifest = null
-                analysis_manifest = null
+                input = null
                 summary_statistics_manifest = RELATIONAL.summaryStatistics(projectDir, outputDir, 'meta_external') { rows ->
                     rows.clear()
                     rows << metaRow('meta_external', ['second', 'first'], ['fixed', 'random'])
@@ -70,7 +70,7 @@ nextflow_pipeline {
             params {
                 outdir = "$outputDir"
                 cohort_manifest = RELATIONAL.cohorts(projectDir, outputDir, 'meta_internal')
-                analysis_manifest = RELATIONAL.analyses(projectDir, outputDir, 'meta_internal') { rows ->
+                input = RELATIONAL.analyses(projectDir, outputDir, 'meta_internal') { rows ->
                     rows.clear()
                     ['first_analysis', 'second_analysis'].each { id ->
                         def row = RELATIONAL.analysis(projectDir, 'example_pgen_qt')
@@ -135,7 +135,7 @@ nextflow_pipeline {
             params {
                 outdir = "$outputDir"
                 cohort_manifest = RELATIONAL.cohorts(projectDir, outputDir, 'meta_mixed')
-                analysis_manifest = RELATIONAL.analyses(projectDir, outputDir, 'meta_mixed') { rows ->
+                input = RELATIONAL.analyses(projectDir, outputDir, 'meta_mixed') { rows ->
                     rows.clear()
                     def row = RELATIONAL.analysis(projectDir, 'example_pgen_qt')
                     row.trait_id = 'meta_trait'

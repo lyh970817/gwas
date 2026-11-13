@@ -67,7 +67,7 @@ nextflow_pipeline {
             params {
                 outdir = "$outputDir"
                 cohort_manifest = null
-                analysis_manifest = null
+                input = null
                 summary_statistics_manifest = inputs.summaries
                 relationship_manifest = inputs.relationships
                 reference_catalog = inputs.catalog
@@ -103,7 +103,7 @@ nextflow_pipeline {
             params {
                 outdir = "$outputDir"
                 cohort_manifest = null
-                analysis_manifest = null
+                input = null
                 summary_statistics_manifest = inputs.summaries
                 relationship_manifest = inputs.relationships
                 reference_catalog = inputs.catalog
@@ -135,7 +135,7 @@ nextflow_pipeline {
             params {
                 outdir = "$outputDir"
                 cohort_manifest = null
-                analysis_manifest = null
+                input = null
                 summary_statistics_manifest = inputs.summaries
                 relationship_manifest = inputs.relationships
                 reference_catalog = inputs.catalog
@@ -166,7 +166,7 @@ nextflow_pipeline {
             params {
                 outdir = "$outputDir"
                 cohort_manifest = null
-                analysis_manifest = null
+                input = null
                 summary_statistics_manifest = inputs.summaries
                 relationship_manifest = inputs.relationships
                 reference_catalog = inputs.catalog

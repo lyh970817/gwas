@@ -38,7 +38,7 @@ nextflow_pipeline {
                 outdir = "$outputDir"
                 def linked = inputs(outputDir, projectDir, shipped_prefix(projectDir))
                 cohort_manifest = linked.cohort
-                analysis_manifest = linked.analysis
+                input = linked.analysis
                 method_options = linked.options
                 save_relatedness_matrices = true
             }
@@ -83,7 +83,7 @@ nextflow_pipeline {
                 outdir = "$outputDir"
                 def linked = inputs(outputDir, projectDir, truncated_id - '.grm.id')
                 cohort_manifest = linked.cohort
-                analysis_manifest = linked.analysis
+                input = linked.analysis
                 method_options = linked.options
             }
         }

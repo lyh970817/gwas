@@ -14,7 +14,7 @@ nf-core/gwas runs association, individual-level and summary-level heritability, 
 
 ## Relational manifest input
 
-Every run supplies at least one input family: the linked `--cohort_manifest` and `--analysis_manifest`, `--summary_statistics_manifest`, or both. The linked cohort and analysis manifests must always be supplied together. `--relationship_manifest` is optional; when absent, no pair is inferred.
+Every run supplies at least one input family: the analysis manifest as `--input` with the cohort manifest it links to as `--cohort_manifest`, `--summary_statistics_manifest`, or both. The linked cohort and analysis manifests must always be supplied together. `--relationship_manifest` is optional; when absent, no pair is inferred.
 
 The JSON schemas own column names, required fields, types, enumerations and file existence. Schema-optional columns may be omitted entirely or supplied with blank cells. Unexpected and repeated column names are rejected; quoted CSV headers and values are supported, and column order is not significant.
 
@@ -22,8 +22,8 @@ The JSON schemas own column names, required fields, types, enumerations and file
 nextflow run nf-core/gwas \
     -r <VERSION> \
     -profile docker \
+    --input ./analyses.csv \
     --cohort_manifest ./cohorts.csv \
-    --analysis_manifest ./analyses.csv \
     --outdir ./results
 ```
 
@@ -213,8 +213,8 @@ The component model names the variance-component structure the estimator fits, a
 nextflow run nf-core/gwas \
     -r <VERSION> \
     -profile docker \
+    --input assets/examples/relational/analysis_manifest_quantitative.csv \
     --cohort_manifest assets/examples/relational/cohort_manifest.csv \
-    --analysis_manifest assets/examples/relational/analysis_manifest_quantitative.csv \
     --outdir results
 ```
 
@@ -224,8 +224,8 @@ The [heterogeneous multi-method manifest](../assets/examples/relational/analysis
 nextflow run nf-core/gwas \
     -r <VERSION> \
     -profile docker \
+    --input assets/examples/relational/analysis_manifest_heterogeneous.csv \
     --cohort_manifest assets/examples/relational/cohort_manifest.csv \
-    --analysis_manifest assets/examples/relational/analysis_manifest_heterogeneous.csv \
     --method_options assets/examples/relational/method_options_heterogeneous.json \
     --outdir results
 ```
@@ -236,8 +236,8 @@ The [relationship manifest example](../assets/examples/relational/relationship_m
 nextflow run nf-core/gwas \
     -r <VERSION> \
     -profile docker \
+    --input assets/examples/relational/analysis_manifest_heterogeneous.csv \
     --cohort_manifest assets/examples/relational/cohort_manifest.csv \
-    --analysis_manifest assets/examples/relational/analysis_manifest_heterogeneous.csv \
     --relationship_manifest assets/examples/relational/relationship_manifest.csv \
     --method_options assets/examples/relational/method_options_heterogeneous_bivariate.json \
     --outdir results
@@ -576,8 +576,8 @@ The typical command for running the pipeline is:
 nextflow run nf-core/gwas \
     -r <VERSION> \
     -profile docker \
+    --input ./analyses.csv \
     --cohort_manifest ./cohorts.csv \
-    --analysis_manifest ./analyses.csv \
     --outdir ./results
 ```
 
@@ -598,8 +598,8 @@ nextflow run nf-core/gwas -r <VERSION> -profile docker -params-file params.yaml
 ```
 
 ```yaml title="params.yaml"
+input: "./analyses.csv"
 cohort_manifest: "./cohorts.csv"
-analysis_manifest: "./analyses.csv"
 relationship_manifest: "./relationships.csv"
 outdir: "./results/"
 ```
