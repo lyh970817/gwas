@@ -2,7 +2,7 @@
 
 ## Introduction
 
-This document describes the files that nf-core/gwas publishes beneath `--outdir`. This release prepares each declared cohort and each declared cohort-trait analysis and records how it did so; it runs no association or heritability method yet. Run-level provenance is collected in MultiQC and `pipeline_info/`.
+This document describes the files that nf-core/gwas publishes beneath `--outdir`. This release records each declared cohort's supplied genotypes and prepares each declared cohort-trait analysis. Run-level provenance is collected in MultiQC and `pipeline_info/`.
 
 Intermediates are unpublished by default. The optional directories described below appear only when their corresponding save control is enabled.
 
@@ -16,10 +16,10 @@ Every published directory is attributed to one manifest identity:
 Use the following provenance chain for any published file:
 
 1. Read `cohort_id` or `analysis_id` from its parent directory. Find that row in the retained manifest; an analysis row names its cohort through `cohort_id`.
-2. Read the cohort's `genotypes/<cohort_id>/<cohort_id>.genotype_view.json` to learn which bytes the cohort's identity was taken from and which representation was on disk.
+2. Read the cohort's `genotypes/<cohort_id>/<cohort_id>.genotype_view.json` to learn the supplied representation and which bytes the cohort's identity was taken from.
 3. Read tool versions from `pipeline_info/nf_core_gwas_software_mqc_versions.yml`. The pipeline version and complete run parameters are recorded by the `pipeline_info/` reports and `params_<timestamp>.json`.
 
-Together, the retained cohort and analysis manifests, the optional method-options document, the view records and the `pipeline_info/` artifacts identify the cohort, trait, genome build, pipeline version and producing tool version of every published file. Preserve them with an archived result.
+Together, the retained cohort and analysis manifests, the view records and the `pipeline_info/` artifacts identify the cohort, trait, genome build, pipeline version and producing tool version of every published file. Preserve them with an archived result.
 
 ## Pipeline overview
 
@@ -35,16 +35,14 @@ The pipeline is built using [Nextflow](https://www.nextflow.io/) and publishes:
 <details markdown="1">
 <summary>Output files</summary>
 
-Preparation preserves the representation a cohort was supplied in. A PLINK 1 or PLINK 2 cohort is used exactly as given, so nothing is built for it and nothing appears under `genotypes/` for it but its view record. [PLINK 2](https://www.cog-genomics.org/plink/2.0/) derives one shared PLINK 1 BED/BIM/FAM view of a PGEN cohort when — and only when — a selected method reads PLINK 1; no method is registered in this release, so no cohort is projected. A projection is a work-directory intermediate and is never published: what is published instead is the record of how it was made.
+A PLINK 1 or PLINK 2 cohort is used exactly as given, so nothing is built for it and nothing appears under `genotypes/` for it but its view record.
 
 - `genotypes/<cohort_id>/`
-  - `<cohort_id>.genotype_view.json`: The cohort's genotype view record, always written. `source` names the manifest's own format, the view identity (a `declared` token or a `sha256` digest of the supplied bytes), and the per-member basenames, sizes and digests where the pipeline computed them. `native_view` names the representation actually on disk and its reuse key. `plink1` names the PLINK 1 view: for a PLINK 1 cohort it is the supplied bundle itself and discards nothing, for a projected one it names its parent view, the full projection policy and the `information_loss` that policy accepts — `dosage` and `phase`. It is `null` for a cohort with no PLINK 1 consumer, which in this release is every cohort.
+  - `<cohort_id>.genotype_view.json`: The cohort's genotype view record, always written. `source` names the manifest's own format, the view identity (a `declared` token or a `sha256` digest of the supplied bytes), and the per-member basenames, sizes and digests where the pipeline computed them.
 
 </details>
 
 A cohort that declares `genotype_view_id` in its manifest row shows `source.identity` as `{"mode": "declared", "value": "<genotype_view_id>"}` and no member digests.
-
-The view record is what will explain every other published key of that cohort once analysis routes are wired: an artifact built from a cohort's genotypes is shared by every cohort whose genotypes are byte-identical in the same representation, and its published directory is named by the artifact key rather than by a cohort — so when two `cohort_id`s name the same files, one directory serves both, and the two view records show why.
 
 ## Prepared phenotypes and covariates
 
@@ -59,14 +57,14 @@ The view record is what will explain every other published key of that cohort on
 
 </details>
 
-These files show the exact representation that downstream analysis tools will consume: two identifier columns followed by the selected trait, with binary source values recoded to `0` and `1` and missing or unmatched values written as `NA`. They are unpublished by default because they are derived intermediates. Headerless tool-specific serialisations and the dummy-coded adjustment serialisation are never published. The public save parameter remains `--save_normalised_phenotypes`.
+These files hold two identifier columns followed by the selected trait, with binary source values recoded to `0` and `1` and missing or unmatched values written as `NA`. They are unpublished by default because they are derived intermediates. The public save parameter remains `--save_normalised_phenotypes`.
 
 ## MultiQC
 
 <details markdown="1">
 <summary>Output files</summary>
 
-[MultiQC](https://multiqc.info/) combines the validated Analysis plan, workflow parameters, Methods Description and collected software versions into one report. The Analysis plan has one row per `analysis_id` and records the joined cohort, trait, trait type, genome build, ancestry provenance and requested association and heritability methods, which are `-` in this release. It describes the run plan, not the completion or scientific results of any step.
+[MultiQC](https://multiqc.info/) combines the validated Analysis plan, workflow parameters, Methods Description and collected software versions into one report. The Analysis plan has one row per `analysis_id` and records the joined cohort, trait, trait type, genome build and ancestry provenance. It describes the run plan, not the completion or scientific results of any step.
 
 - `multiqc/`
   - `multiqc_report.html`: Standalone HTML run report.

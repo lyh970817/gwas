@@ -21,14 +21,14 @@
 
 ## Introduction
 
-**nf-core/gwas** is a bioinformatics pipeline for genome-wide association and heritability analysis of genotyped cohorts. A cohort manifest owns genotype facts and an analysis manifest links each trait analysis to one cohort. This release validates the two linked manifests, prepares each cohort's genotypes and each analysis's phenotype and covariates once, and reports the run plan; the association and heritability routes that consume those prepared inputs are added in later releases, each registering its own method selector token.
+**nf-core/gwas** is a bioinformatics pipeline for genome-wide association and heritability analysis of genotyped cohorts. A cohort manifest owns genotype facts and an analysis manifest links each trait analysis to one cohort. This release validates the two linked manifests, records each cohort's supplied genotypes once, prepares each analysis's phenotype and covariates once, and reports the run plan.
 
 Genotype quality control is not performed by the pipeline. Input genotypes must already have suitable samples, variants, alleles, coordinates, genome build and analysis filters.
 
 ## Pipeline summary
 
 1. Validate the linked cohort and analysis manifests against their JSON schemas and cross-row contracts.
-2. Prepare each distinct cohort once from PLINK 2 PGEN/PSAM/PVAR or PLINK 1 BED/BIM/FAM input, preserving the supplied representation and publishing one genotype view record per cohort.
+2. Record each distinct cohort once from PLINK 2 PGEN/PSAM/PVAR or PLINK 1 BED/BIM/FAM input, preserving the supplied representation and publishing one genotype view record per cohort.
 3. Prepare the selected phenotype and optional quantitative and categorical covariates for each analysis.
 4. Collect run and software provenance with MultiQC and Nextflow reports.
 
@@ -37,7 +37,7 @@ Genotype quality control is not performed by the pipeline. Input genotypes must 
 > [!NOTE]
 > If you are new to Nextflow and nf-core, please refer to [this page](https://nf-co.re/docs/get_started/environment_setup/overview) on how to set-up Nextflow. Make sure to [test your setup](https://nf-co.re/docs/get_started/run-your-first-pipeline) with `-profile test` before running the workflow on actual data.
 
-Prepare a cohort manifest and an analysis manifest linked by `cohort_id`. Each cohort row declares exactly one complete genotype representation, PLINK 2 (`pgen`, `psam`, `pvar`) or PLINK 1 (`bed`, `bim`, `fam`); VCF input is not accepted. Each analysis row names one declared cohort, the trait and its headered phenotype file, and optional covariate files. The `association_methods` and `heritability_methods` selector cells stay empty in this release, which registers no method.
+Prepare a cohort manifest and an analysis manifest linked by `cohort_id`. Each cohort row declares exactly one complete genotype representation, PLINK 2 (`pgen`, `psam`, `pvar`) or PLINK 1 (`bed`, `bim`, `fam`); VCF input is not accepted. Each analysis row names one declared cohort, the trait and its headered phenotype file, and optional covariate files.
 
 ```csv title="cohorts.csv"
 cohort_id,genome_build,ancestry,pgen,psam,pvar,bed,bim,fam
@@ -45,8 +45,8 @@ my_cohort,GRCh37,EUR,/data/my_cohort.pgen,/data/my_cohort.psam,/data/my_cohort.p
 ```
 
 ```csv title="analyses.csv"
-analysis_id,cohort_id,trait_id,trait_type,phenotype,phenotype_column,control_value,case_value,quant_covariates,cat_covariates,association_methods,heritability_methods,population_prevalence,sample_prevalence
-height,my_cohort,height,quantitative,/data/phenotypes.tsv,height,,,,,,,,
+analysis_id,cohort_id,trait_id,trait_type,phenotype,phenotype_column,control_value,case_value,quant_covariates,cat_covariates
+height,my_cohort,height,quantitative,/data/phenotypes.tsv,height,,,,
 ```
 
 Runnable examples are available under [`assets/examples/relational/`](assets/examples/relational/).
