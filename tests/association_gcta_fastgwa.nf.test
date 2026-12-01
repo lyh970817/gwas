@@ -8,18 +8,18 @@ nextflow_pipeline {
     tag "gcta_fastgwa"
     config "../conf/test_gcta_fastgwa.config"
 
-    def inputs = { output_dir, project_dir ->
+    def inputs = { output_dir ->
         def ids = ['fastgwa_same_1', 'fastgwa_same_2', 'fastgwa_different', 'fastgwa_and_greml']
-        def analyses = RELATIONAL.analyses(project_dir, output_dir, 'gcta_fastgwa', { rows ->
+        def analyses = RELATIONAL.analyses(output_dir, 'gcta_fastgwa', { rows ->
             rows.clear()
             ids.each { id ->
-                def row = RELATIONAL.analysis(project_dir, 'example_pgen_qt')
+                def row = RELATIONAL.analysis('example_pgen_qt')
                 row.analysis_id = id
                 row.association_methods = 'gcta_fastgwa'
                 row.heritability_methods = id == 'fastgwa_and_greml' ? 'gcta_greml' : ''
                 rows << row
             }
-            def binary = RELATIONAL.analysis(project_dir, 'example_pgen_bt')
+            def binary = RELATIONAL.analysis('example_pgen_bt')
             binary.analysis_id = 'fastgwa_binary'
             binary.association_methods = 'gcta_fastgwa'
             rows << binary
@@ -30,7 +30,7 @@ nextflow_pipeline {
             fastgwa_and_greml: [gcta: [sparse_cutoff: 0.05]],
         ])
         return [
-            cohort: RELATIONAL.cohorts(project_dir, output_dir, 'gcta_fastgwa'),
+            cohort: RELATIONAL.cohorts(output_dir, 'gcta_fastgwa'),
             analysis: analyses,
             options: options,
         ]
@@ -64,7 +64,7 @@ nextflow_pipeline {
         when {
             params {
                 outdir = "$outputDir"
-                def linked = inputs(outputDir, projectDir)
+                def linked = inputs(outputDir)
                 cohort_manifest = linked.cohort
                 input = linked.analysis
                 method_options = linked.options

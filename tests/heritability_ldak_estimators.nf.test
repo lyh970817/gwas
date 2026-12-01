@@ -16,14 +16,14 @@ nextflow_pipeline {
         return scripts
     }
 
-    def inputs = { output_dir, project_dir ->
-        def analyses = RELATIONAL.analyses(project_dir, output_dir, 'ldak_estimators', { rows ->
+    def inputs = { output_dir ->
+        def analyses = RELATIONAL.analyses(output_dir, 'ldak_estimators', { rows ->
             rows[0].analysis_id = 'ldak_he_plain'
             rows[0].quant_covariates = ''
             rows[0].cat_covariates = ''
             rows[0].association_methods = ''
             rows[0].heritability_methods = 'ldak_he'
-            def adjusted = RELATIONAL.analysis(project_dir, 'example_pgen_bt')
+            def adjusted = RELATIONAL.analysis('example_pgen_bt')
             adjusted.analysis_id = 'ldak_all_covariates'
             adjusted.association_methods = ''
             adjusted.heritability_methods = 'ldak_reml,ldak_he,ldak_pcgc'
@@ -31,7 +31,7 @@ nextflow_pipeline {
             rows << adjusted
         })
         return [
-            cohort: RELATIONAL.cohorts(project_dir, output_dir, 'ldak_estimators'),
+            cohort: RELATIONAL.cohorts(output_dir, 'ldak_estimators'),
             analysis: analyses,
             options: RELATIONAL.methodOptions(output_dir, 'ldak_estimators', [
                 ldak_he_plain: [ldak: [model: 'human_default', power: -0.25, relatedness_filter: false]],
@@ -48,7 +48,7 @@ nextflow_pipeline {
         when {
             params {
                 outdir = "$outputDir"
-                def linked = inputs(outputDir, projectDir)
+                def linked = inputs(outputDir)
                 cohort_manifest = linked.cohort
                 input = linked.analysis
                 method_options = linked.options
@@ -131,10 +131,10 @@ nextflow_pipeline {
         when {
             params {
                 outdir = "$outputDir"
-                cohort_manifest = RELATIONAL.cohorts(projectDir, outputDir, 'ldak_adjustment_resume')
-                input = RELATIONAL.analyses(projectDir, outputDir, 'ldak_adjustment_resume', { rows ->
+                cohort_manifest = RELATIONAL.cohorts(outputDir, 'ldak_adjustment_resume')
+                input = RELATIONAL.analyses(outputDir, 'ldak_adjustment_resume', { rows ->
                     rows.clear()
-                    def analysis = RELATIONAL.analysis(projectDir, 'example_pgen_bt')
+                    def analysis = RELATIONAL.analysis('example_pgen_bt')
                     analysis.analysis_id = 'adjustment_resume'
                     analysis.association_methods = ''
                     analysis.heritability_methods = 'ldak_he,ldak_pcgc'
@@ -146,16 +146,14 @@ nextflow_pipeline {
 
         then {
             def unchangedTrace = RESUME.rerun(outputDir, [:])
-            def fixtureRoot = new File(FIXTURES.base(projectDir).toString())
-            def originalCovariates = new File(fixtureRoot, 'results/fixtures/pheno_cov/example.qcovar')
             def changedCovariates = RELATIONAL.resource(
                 outputDir,
                 'adjustment-resume-changed.qcovar',
-                originalCovariates.text.replaceFirst('S001\\tS001\\t30\\t', 'S001\tS001\t31\t'),
+                RELATIONAL.fixtureText('pheno_cov/example.qcovar').replaceFirst('S001\\tS001\\t30\\t', 'S001\tS001\t31\t'),
             )
-            def changedManifest = RELATIONAL.analyses(projectDir, outputDir, 'ldak_adjustment_resume_changed', { rows ->
+            def changedManifest = RELATIONAL.analyses(outputDir, 'ldak_adjustment_resume_changed', { rows ->
                 rows.clear()
-                def analysis = RELATIONAL.analysis(projectDir, 'example_pgen_bt')
+                def analysis = RELATIONAL.analysis('example_pgen_bt')
                 analysis.analysis_id = 'adjustment_resume'
                 analysis.association_methods = ''
                 analysis.heritability_methods = 'ldak_he,ldak_pcgc'

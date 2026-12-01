@@ -17,10 +17,10 @@ nextflow_pipeline {
         return scripts.findAll { command -> command ==~ /(?s).*\nregenie \\\n.*/ }
     }
 
-    def manifests = { output_dir, project_dir, name, Closure analyses ->
+    def manifests = { output_dir, name, Closure analyses ->
         return [
-            cohort: RELATIONAL.cohorts(project_dir, output_dir, name),
-            analysis: RELATIONAL.analyses(project_dir, output_dir, name, { rows ->
+            cohort: RELATIONAL.cohorts(output_dir, name),
+            analysis: RELATIONAL.analyses(output_dir, name, { rows ->
                 analyses(rows)
                 rows.each { row -> row.association_methods = 'regenie' }
             }),
@@ -40,7 +40,7 @@ nextflow_pipeline {
             when {
                 params {
                     outdir = "$outputDir"
-                    def linked = manifests(outputDir, projectDir, "regenie_schema_${scenario.mode}", { _rows -> })
+                    def linked = manifests(outputDir, "regenie_schema_${scenario.mode}", { _rows -> })
                     cohort_manifest = linked.cohort
                     input = linked.analysis
                     regenie_step1_mode = scenario.mode
@@ -67,8 +67,8 @@ nextflow_pipeline {
         when {
             params {
                 outdir = "$outputDir"
-                def linked = manifests(outputDir, projectDir, 'regenie_method_options', { rows ->
-                    rows[0] = RELATIONAL.analysis(projectDir, 'example_pgen_bt')
+                def linked = manifests(outputDir, 'regenie_method_options', { rows ->
+                    rows[0] = RELATIONAL.analysis('example_pgen_bt')
                     def custom = new LinkedHashMap(rows[0])
                     custom.analysis_id = 'example_pgen_bt_custom'
                     rows << custom
@@ -111,7 +111,7 @@ nextflow_pipeline {
         when {
             params {
                 outdir = "$outputDir"
-                def linked = manifests(outputDir, projectDir, 'regenie_invalid_quantitative_firth', { _rows -> })
+                def linked = manifests(outputDir, 'regenie_invalid_quantitative_firth', { _rows -> })
                 cohort_manifest = linked.cohort
                 input = linked.analysis
                 method_options = RELATIONAL.methodOptions(outputDir, 'regenie_invalid_quantitative_firth', [
@@ -141,8 +141,8 @@ nextflow_pipeline {
         when {
             params {
                 outdir = "$outputDir"
-                def linked = manifests(outputDir, projectDir, 'regenie_categorical', { rows ->
-                    rows[0].cat_covariates = RELATIONAL.threeLevelCategoricalCovariates(projectDir, outputDir)
+                def linked = manifests(outputDir, 'regenie_categorical', { rows ->
+                    rows[0].cat_covariates = RELATIONAL.threeLevelCategoricalCovariates(outputDir)
                 })
                 cohort_manifest = linked.cohort
                 input = linked.analysis
@@ -172,8 +172,8 @@ nextflow_pipeline {
         when {
             params {
                 outdir = "$outputDir"
-                def linked = manifests(outputDir, projectDir, 'regenie_traits', { rows ->
-                    def binary = RELATIONAL.analysis(projectDir, 'example_pgen_bt')
+                def linked = manifests(outputDir, 'regenie_traits', { rows ->
+                    def binary = RELATIONAL.analysis('example_pgen_bt')
                     binary.quant_covariates = ''
                     binary.cat_covariates = ''
                     rows << binary
@@ -229,7 +229,7 @@ nextflow_pipeline {
         when {
             params {
                 outdir = "$outputDir"
-                def linked = manifests(outputDir, projectDir, 'regenie_reuse', { rows ->
+                def linked = manifests(outputDir, 'regenie_reuse', { rows ->
                     def reuse = new LinkedHashMap(rows[0])
                     reuse.analysis_id = 'example_pgen_qt_reuse'
                     rows << reuse
@@ -270,7 +270,7 @@ nextflow_pipeline {
         when {
             params {
                 outdir = "$outputDir"
-                def linked = manifests(outputDir, projectDir, 'regenie_distinct_covariates', { rows ->
+                def linked = manifests(outputDir, 'regenie_distinct_covariates', { rows ->
                     def withoutCovariates = new LinkedHashMap(rows[0])
                     withoutCovariates.analysis_id = 'example_pgen_qt_no_covariates'
                     withoutCovariates.quant_covariates = ''
@@ -305,7 +305,7 @@ nextflow_pipeline {
         when {
             params {
                 outdir = "$outputDir"
-                def linked = manifests(outputDir, projectDir, 'regenie_step1_resume', { rows ->
+                def linked = manifests(outputDir, 'regenie_step1_resume', { rows ->
                     rows[0].analysis_id = 'regenie_resume_a'
                     def second = new LinkedHashMap(rows[0])
                     second.analysis_id = 'regenie_resume_b'
@@ -327,9 +327,9 @@ nextflow_pipeline {
             def changedPhenotype = RELATIONAL.resource(
                 outputDir,
                 'regenie-step1-resume-changed.pheno',
-                new File("${FIXTURES.base(projectDir)}results/fixtures/pheno_cov/example.pheno").text.replaceFirst('-1.128174', '-1.028174'),
+                RELATIONAL.fixtureText('pheno_cov/example.pheno').replaceFirst('-1.128174', '-1.028174'),
             )
-            def phenotypeManifest = RELATIONAL.analyses(projectDir, outputDir, 'regenie_step1_resume_changed', { rows ->
+            def phenotypeManifest = RELATIONAL.analyses(outputDir, 'regenie_step1_resume_changed', { rows ->
                 rows[0].analysis_id = 'regenie_resume_a'
                 rows[0].association_methods = 'regenie'
                 def second = new LinkedHashMap(rows[0])
@@ -379,7 +379,7 @@ nextflow_pipeline {
         when {
             params {
                 outdir = "$outputDir"
-                def linked = manifests(outputDir, projectDir, 'regenie_chunked', { _rows -> })
+                def linked = manifests(outputDir, 'regenie_chunked', { _rows -> })
                 cohort_manifest = linked.cohort
                 input = linked.analysis
             }

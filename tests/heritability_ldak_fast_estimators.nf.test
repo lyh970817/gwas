@@ -21,10 +21,10 @@ nextflow_pipeline {
         when {
             params {
                 outdir = "$outputDir"
-                cohort_manifest = RELATIONAL.cohorts(projectDir, outputDir, 'ldak_fast_binary')
-                input = RELATIONAL.analyses(projectDir, outputDir, 'ldak_fast_binary', { rows ->
+                cohort_manifest = RELATIONAL.cohorts(outputDir, 'ldak_fast_binary')
+                input = RELATIONAL.analyses(outputDir, 'ldak_fast_binary', { rows ->
                     rows.clear()
-                    def binary = RELATIONAL.analysis(projectDir, 'example_pgen_bt')
+                    def binary = RELATIONAL.analysis('example_pgen_bt')
                     binary.analysis_id = 'fast_he_binary'
                     binary.association_methods = ''
                     binary.heritability_methods = 'ldak_fast_he'
@@ -58,13 +58,13 @@ nextflow_pipeline {
         when {
             params {
                 outdir = "$outputDir"
-                cohort_manifest = RELATIONAL.cohorts(projectDir, outputDir, 'ldak_fast_direct')
-                input = RELATIONAL.analyses(projectDir, outputDir, 'ldak_fast_direct', { rows ->
+                cohort_manifest = RELATIONAL.cohorts(outputDir, 'ldak_fast_direct')
+                input = RELATIONAL.analyses(outputDir, 'ldak_fast_direct', { rows ->
                     rows[0].analysis_id = 'fast_qt'
                     rows[0].association_methods = ''
                     rows[0].heritability_methods = 'ldak_fast_he'
 
-                    def binary = RELATIONAL.analysis(projectDir, 'example_pgen_bt')
+                    def binary = RELATIONAL.analysis('example_pgen_bt')
                     binary.analysis_id = 'fast_bt'
                     binary.association_methods = ''
                     binary.heritability_methods = 'ldak_fast_pcgc'
@@ -77,7 +77,7 @@ nextflow_pipeline {
                         model: 'human_default',
                         power: -0.25,
                         weights_policy: 'provided',
-                        weights: RELATIONAL.weights(projectDir, outputDir, 'fast-weights.txt', 1),
+                        weights: RELATIONAL.weights(outputDir, 'fast-weights.txt', 1),
                         fast_seed: 7,
                     ]],
                 ])
@@ -176,15 +176,15 @@ nextflow_pipeline {
         when {
             params {
                 outdir = "$outputDir"
-                cohort_manifest = RELATIONAL.cohorts(projectDir, outputDir, 'ldak_fast_mixed')
-                input = RELATIONAL.analyses(projectDir, outputDir, 'ldak_fast_mixed', { rows ->
+                cohort_manifest = RELATIONAL.cohorts(outputDir, 'ldak_fast_mixed')
+                input = RELATIONAL.analyses(outputDir, 'ldak_fast_mixed', { rows ->
                     rows[0].analysis_id = 'mixed_qt'
                     rows[0].association_methods = ''
                     rows[0].heritability_methods = 'ldak_he,ldak_fast_he'
                     rows[0].quant_covariates = ''
                     rows[0].cat_covariates = ''
 
-                    def binary = RELATIONAL.analysis(projectDir, 'example_pgen_bt')
+                    def binary = RELATIONAL.analysis('example_pgen_bt')
                     binary.analysis_id = 'mixed_bt'
                     binary.association_methods = ''
                     binary.heritability_methods = 'ldak_pcgc,ldak_fast_pcgc'
@@ -242,8 +242,8 @@ nextflow_pipeline {
         when {
             params {
                 outdir = "$outputDir"
-                cohort_manifest = RELATIONAL.cohorts(projectDir, outputDir, 'ldak_fast_resume')
-                input = RELATIONAL.analyses(projectDir, outputDir, 'ldak_fast_resume', { rows ->
+                cohort_manifest = RELATIONAL.cohorts(outputDir, 'ldak_fast_resume')
+                input = RELATIONAL.analyses(outputDir, 'ldak_fast_resume', { rows ->
                     rows[0].analysis_id = 'resume_qt'
                     rows[0].association_methods = ''
                     rows[0].heritability_methods = 'ldak_fast_he'
@@ -292,8 +292,8 @@ nextflow_pipeline {
         when {
             params {
                 outdir = "$outputDir"
-                cohort_manifest = RELATIONAL.cohorts(projectDir, outputDir, 'ldak_fast_mixed_filter')
-                input = RELATIONAL.analyses(projectDir, outputDir, 'ldak_fast_mixed_filter', { rows ->
+                cohort_manifest = RELATIONAL.cohorts(outputDir, 'ldak_fast_mixed_filter')
+                input = RELATIONAL.analyses(outputDir, 'ldak_fast_mixed_filter', { rows ->
                     rows[0].analysis_id = 'filtered_mixed_qt'
                     rows[0].association_methods = ''
                     rows[0].heritability_methods = 'ldak_he,ldak_fast_he'
@@ -344,10 +344,10 @@ nextflow_pipeline {
             when {
                 params {
                     def fixture = "ldak_missing_${scenario.methods}_${scenario.role}"
-                    def incomplete = RELATIONAL.covariatesWithMissingCell(projectDir, outputDir, "${fixture}.covar", scenario.fixture, scenario.column)
+                    def incomplete = RELATIONAL.covariatesWithMissingCell(outputDir, "${fixture}.covar", scenario.fixture, scenario.column)
                     outdir = "$outputDir"
-                    cohort_manifest = RELATIONAL.cohorts(projectDir, outputDir, fixture)
-                    input = RELATIONAL.analyses(projectDir, outputDir, fixture, { rows ->
+                    cohort_manifest = RELATIONAL.cohorts(outputDir, fixture)
+                    input = RELATIONAL.analyses(outputDir, fixture, { rows ->
                         rows[0].analysis_id = 'incomplete_covariates'
                         rows[0].association_methods = scenario.selector == 'association' ? scenario.methods : ''
                         rows[0].heritability_methods = scenario.selector == 'heritability' ? scenario.methods : ''
@@ -393,8 +393,8 @@ nextflow_pipeline {
         when {
             params {
                 outdir = "$outputDir"
-                cohort_manifest = RELATIONAL.cohorts(projectDir, outputDir, 'ldak_fast_unseeded')
-                input = RELATIONAL.analyses(projectDir, outputDir, 'ldak_fast_unseeded', { rows ->
+                cohort_manifest = RELATIONAL.cohorts(outputDir, 'ldak_fast_unseeded')
+                input = RELATIONAL.analyses(outputDir, 'ldak_fast_unseeded', { rows ->
                     rows[0].analysis_id = 'unseeded_qt'
                     rows[0].association_methods = ''
                     rows[0].heritability_methods = 'ldak_fast_he'
@@ -417,8 +417,8 @@ nextflow_pipeline {
         when {
             params {
                 outdir = "$outputDir"
-                cohort_manifest = RELATIONAL.cohorts(projectDir, outputDir, 'ldak_fast_partial_weights')
-                input = RELATIONAL.analyses(projectDir, outputDir, 'ldak_fast_partial_weights', { rows ->
+                cohort_manifest = RELATIONAL.cohorts(outputDir, 'ldak_fast_partial_weights')
+                input = RELATIONAL.analyses(outputDir, 'ldak_fast_partial_weights', { rows ->
                     rows[0].analysis_id = 'partial_weights_qt'
                     rows[0].association_methods = ''
                     rows[0].heritability_methods = 'ldak_fast_he'
@@ -428,7 +428,7 @@ nextflow_pipeline {
                         model: 'human_default',
                         power: -0.25,
                         weights_policy: 'provided',
-                        weights: RELATIONAL.weights(projectDir, outputDir, 'fast-weights-half.txt', 1, 2),
+                        weights: RELATIONAL.weights(outputDir, 'fast-weights-half.txt', 1, 2),
                         fast_repetitions: 20,
                         fast_seed: 7,
                     ]],

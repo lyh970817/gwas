@@ -22,17 +22,17 @@ nextflow_pipeline {
         when {
             params {
                 outdir = "$outputDir"
-                cohort_manifest = RELATIONAL.cohorts(projectDir, outputDir, 'ldak_kvik_defaults', { rows ->
-                    def bundle = RELATIONAL.twoChromosomePlink1(projectDir, outputDir, 'ldak_kvik_defaults')
+                cohort_manifest = RELATIONAL.cohorts(outputDir, 'ldak_kvik_defaults', { rows ->
+                    def bundle = RELATIONAL.twoChromosomePlink1(outputDir, 'ldak_kvik_defaults')
                     rows[0].cohort_id = 'example_bfile'
                     ['pgen', 'psam', 'pvar'].each { field -> rows[0][field] = '' }
                     rows[0].bed = bundle.bed
                     rows[0].bim = bundle.bim
                     rows[0].fam = bundle.fam
                 })
-                input = RELATIONAL.analyses(projectDir, outputDir, 'ldak_kvik_defaults', { rows ->
-                    rows[0] = RELATIONAL.analysis(projectDir, 'example_bfile_qt')
-                    def binary = RELATIONAL.analysis(projectDir, 'example_pgen_bt')
+                input = RELATIONAL.analyses(outputDir, 'ldak_kvik_defaults', { rows ->
+                    rows[0] = RELATIONAL.analysis('example_bfile_qt')
+                    def binary = RELATIONAL.analysis('example_pgen_bt')
                     binary.cohort_id = rows[0].cohort_id
                     rows << binary
                     rows.each { row ->
@@ -74,15 +74,15 @@ nextflow_pipeline {
         when {
             params {
                 outdir = "$outputDir"
-                cohort_manifest = RELATIONAL.cohorts(projectDir, outputDir, 'ldak_kvik_thin_reuse', { rows ->
-                    def firstBundle = RELATIONAL.twoChromosomePlink1(projectDir, outputDir, 'ldak_kvik_thin_reuse_first')
+                cohort_manifest = RELATIONAL.cohorts(outputDir, 'ldak_kvik_thin_reuse', { rows ->
+                    def firstBundle = RELATIONAL.twoChromosomePlink1(outputDir, 'ldak_kvik_thin_reuse_first')
                     rows[0] = RELATIONAL.cohort('example_bfile')
                     rows[0].cohort_id = 'view_a'
                     rows[0].bed = firstBundle.bed
                     rows[0].bim = firstBundle.bim
                     rows[0].fam = firstBundle.fam
 
-                    def secondBundle = RELATIONAL.twoChromosomePlink1(projectDir, outputDir, 'ldak_kvik_thin_reuse_second')
+                    def secondBundle = RELATIONAL.twoChromosomePlink1(outputDir, 'ldak_kvik_thin_reuse_second')
                     def secondBim = new File(secondBundle.bim)
                     def secondLines = secondBim.readLines()
                     def changedFields = secondLines.first().split('\t', -1)
@@ -95,25 +95,24 @@ nextflow_pipeline {
                     second.fam = secondBundle.fam
                     rows << second
                 })
-                input = RELATIONAL.analyses(projectDir, outputDir, 'ldak_kvik_thin_reuse', { rows ->
-                    rows[0] = RELATIONAL.analysis(projectDir, 'example_bfile_qt')
+                input = RELATIONAL.analyses(outputDir, 'ldak_kvik_thin_reuse', { rows ->
+                    rows[0] = RELATIONAL.analysis('example_bfile_qt')
                     rows[0].cohort_id = 'view_a'
 
                     def duplicate = new LinkedHashMap(rows[0])
                     duplicate.analysis_id = 'qt_duplicate'
                     rows << duplicate
 
-                    def binary = RELATIONAL.analysis(projectDir, 'example_pgen_bt')
+                    def binary = RELATIONAL.analysis('example_pgen_bt')
                     binary.cohort_id = 'view_a'
                     rows << binary
 
                     def changedCovariates = new LinkedHashMap(rows[0])
                     changedCovariates.analysis_id = 'qt_changed_covariates'
-                    def qcovarSource = new File("${FIXTURES.base(projectDir)}results/fixtures/pheno_cov/example.qcovar")
                     changedCovariates.quant_covariates = RELATIONAL.resource(
                         outputDir,
                         'ldak-kvik-thin-reuse-changed.qcovar',
-                        qcovarSource.text.replaceFirst('\t30\t', '\t31\t'),
+                        RELATIONAL.fixtureText('pheno_cov/example.qcovar').replaceFirst('\t30\t', '\t31\t'),
                     )
                     rows << changedCovariates
 
@@ -156,16 +155,16 @@ nextflow_pipeline {
         when {
             params {
                 outdir = "$outputDir"
-                cohort_manifest = RELATIONAL.cohorts(projectDir, outputDir, 'ldak_kvik_thin_resume', { rows ->
-                    def bundle = RELATIONAL.twoChromosomePlink1(projectDir, outputDir, 'ldak_kvik_thin_resume_base')
+                cohort_manifest = RELATIONAL.cohorts(outputDir, 'ldak_kvik_thin_resume', { rows ->
+                    def bundle = RELATIONAL.twoChromosomePlink1(outputDir, 'ldak_kvik_thin_resume_base')
                     rows[0] = RELATIONAL.cohort('example_bfile')
                     rows[0].cohort_id = 'resume_view'
                     rows[0].bed = bundle.bed
                     rows[0].bim = bundle.bim
                     rows[0].fam = bundle.fam
                 })
-                input = RELATIONAL.analyses(projectDir, outputDir, 'ldak_kvik_thin_resume', { rows ->
-                    rows[0] = RELATIONAL.analysis(projectDir, 'example_bfile_qt')
+                input = RELATIONAL.analyses(outputDir, 'ldak_kvik_thin_resume', { rows ->
+                    rows[0] = RELATIONAL.analysis('example_bfile_qt')
                     rows[0].analysis_id = 'thin_resume'
                     rows[0].cohort_id = 'resume_view'
                     rows[0].association_methods = 'ldak_kvik'
@@ -182,10 +181,10 @@ nextflow_pipeline {
             def changedPhenotype = RELATIONAL.resource(
                 outputDir,
                 'ldak-kvik-thin-resume-changed.pheno',
-                new File("${FIXTURES.base(projectDir)}results/fixtures/pheno_cov/example.pheno").text.replaceFirst('-1.128174', '-1.028174'),
+                RELATIONAL.fixtureText('pheno_cov/example.pheno').replaceFirst('-1.128174', '-1.028174'),
             )
-            def phenotypeManifest = RELATIONAL.analyses(projectDir, outputDir, 'ldak_kvik_thin_resume_phenotype', { rows ->
-                rows[0] = RELATIONAL.analysis(projectDir, 'example_bfile_qt')
+            def phenotypeManifest = RELATIONAL.analyses(outputDir, 'ldak_kvik_thin_resume_phenotype', { rows ->
+                rows[0] = RELATIONAL.analysis('example_bfile_qt')
                 rows[0].analysis_id = 'thin_resume'
                 rows[0].cohort_id = 'resume_view'
                 rows[0].phenotype = changedPhenotype
@@ -194,13 +193,13 @@ nextflow_pipeline {
             })
             def phenotypeTrace = RESUME.rerun(outputDir, [input: phenotypeManifest])
 
-            def changedBundle = RELATIONAL.twoChromosomePlink1(projectDir, outputDir, 'ldak_kvik_thin_resume_changed_view')
+            def changedBundle = RELATIONAL.twoChromosomePlink1(outputDir, 'ldak_kvik_thin_resume_changed_view')
             def changedBim = new File(changedBundle.bim)
             def bimLines = changedBim.readLines()
             def firstVariant = bimLines.first().split('\t', -1)
             firstVariant[3] = (firstVariant[3].toInteger() + 1).toString()
             changedBim.text = ([firstVariant.join('\t')] + bimLines.tail()).join('\n') + '\n'
-            def genotypeManifest = RELATIONAL.cohorts(projectDir, outputDir, 'ldak_kvik_thin_resume_genotype', { rows ->
+            def genotypeManifest = RELATIONAL.cohorts(outputDir, 'ldak_kvik_thin_resume_genotype', { rows ->
                 rows[0] = RELATIONAL.cohort('example_bfile')
                 rows[0].cohort_id = 'resume_view'
                 rows[0].bed = changedBundle.bed
@@ -239,16 +238,16 @@ nextflow_pipeline {
         when {
             params {
                 outdir = "$outputDir"
-                cohort_manifest = RELATIONAL.cohorts(projectDir, outputDir, 'ldak_kvik_step1_resume', { rows ->
-                    def bundle = RELATIONAL.twoChromosomePlink1(projectDir, outputDir, 'ldak_kvik_step1_resume')
+                cohort_manifest = RELATIONAL.cohorts(outputDir, 'ldak_kvik_step1_resume', { rows ->
+                    def bundle = RELATIONAL.twoChromosomePlink1(outputDir, 'ldak_kvik_step1_resume')
                     rows[0] = RELATIONAL.cohort('example_bfile')
                     rows[0].cohort_id = 'kvik_resume_view'
                     rows[0].bed = bundle.bed
                     rows[0].bim = bundle.bim
                     rows[0].fam = bundle.fam
                 })
-                input = RELATIONAL.analyses(projectDir, outputDir, 'ldak_kvik_step1_resume', { rows ->
-                    rows[0] = RELATIONAL.analysis(projectDir, 'example_bfile_qt')
+                input = RELATIONAL.analyses(outputDir, 'ldak_kvik_step1_resume', { rows ->
+                    rows[0] = RELATIONAL.analysis('example_bfile_qt')
                     rows[0].analysis_id = 'kvik_resume_a'
                     rows[0].cohort_id = 'kvik_resume_view'
                     rows[0].association_methods = 'ldak_kvik'
@@ -267,11 +266,11 @@ nextflow_pipeline {
         then {
             def unchangedRun = RESUME.rerunWithOutputs(outputDir, [:], 'GWASLAB_HARMONIZE')
 
-            def fam = new File("${FIXTURES.base(projectDir)}results/fixtures/genotypes/example_all.fam")
+            def fam = RELATIONAL.fixtureLines('genotypes/example_all.fam')
             def keep = RELATIONAL.resource(
                 outputDir,
                 'ldak-kvik-step2-resume.keep',
-                fam.readLines().collect { line -> line.tokenize().take(2).join(' ') }.join('\n') + '\n',
+                fam.collect { line -> line.tokenize().take(2).join(' ') }.join('\n') + '\n',
             )
             def step2Options = RELATIONAL.methodOptions(outputDir, 'ldak_kvik_step2_resume', [
                 kvik_resume_a: [ldak: [kvik_step1_subset: 'thin_common']],
@@ -282,10 +281,10 @@ nextflow_pipeline {
             def changedPhenotype = RELATIONAL.resource(
                 outputDir,
                 'ldak-kvik-step1-resume-changed.pheno',
-                new File("${FIXTURES.base(projectDir)}results/fixtures/pheno_cov/example.pheno").text.replaceFirst('-1.128174', '-1.028174'),
+                RELATIONAL.fixtureText('pheno_cov/example.pheno').replaceFirst('-1.128174', '-1.028174'),
             )
-            def phenotypeManifest = RELATIONAL.analyses(projectDir, outputDir, 'ldak_kvik_step1_resume_changed', { rows ->
-                rows[0] = RELATIONAL.analysis(projectDir, 'example_bfile_qt')
+            def phenotypeManifest = RELATIONAL.analyses(outputDir, 'ldak_kvik_step1_resume_changed', { rows ->
+                rows[0] = RELATIONAL.analysis('example_bfile_qt')
                 rows[0].analysis_id = 'kvik_resume_a'
                 rows[0].cohort_id = 'kvik_resume_view'
                 rows[0].association_methods = 'ldak_kvik'
@@ -345,16 +344,16 @@ nextflow_pipeline {
         when {
             params {
                 outdir = "$outputDir"
-                cohort_manifest = RELATIONAL.cohorts(projectDir, outputDir, 'ldak_kvik_prediction_identity', { rows ->
-                    def bundle = RELATIONAL.twoChromosomePlink1(projectDir, outputDir, 'ldak_kvik_prediction_identity')
+                cohort_manifest = RELATIONAL.cohorts(outputDir, 'ldak_kvik_prediction_identity', { rows ->
+                    def bundle = RELATIONAL.twoChromosomePlink1(outputDir, 'ldak_kvik_prediction_identity')
                     rows[0].cohort_id = 'example_bfile'
                     ['pgen', 'psam', 'pvar'].each { field -> rows[0][field] = '' }
                     rows[0].bed = bundle.bed
                     rows[0].bim = bundle.bim
                     rows[0].fam = bundle.fam
                 })
-                input = RELATIONAL.analyses(projectDir, outputDir, 'ldak_kvik_prediction_identity', { rows ->
-                    rows[0] = RELATIONAL.analysis(projectDir, 'example_bfile_qt')
+                input = RELATIONAL.analyses(outputDir, 'ldak_kvik_prediction_identity', { rows ->
+                    rows[0] = RELATIONAL.analysis('example_bfile_qt')
                     ['all_reuse', 'thin_common', 'provided_a', 'provided_same_path', 'provided_b', 'provided_changed'].each { analysisId ->
                         def analysis = new LinkedHashMap(rows[0])
                         analysis.analysis_id = analysisId
@@ -365,20 +364,20 @@ nextflow_pipeline {
                         row.heritability_methods = ''
                     }
                 })
-                def sharedPredictors = RELATIONAL.predictors(projectDir, outputDir, 'provided-a.in', 8)
-                def fam = new File("${FIXTURES.base(projectDir)}results/fixtures/genotypes/example_all.fam")
+                def sharedPredictors = RELATIONAL.predictors(outputDir, 'provided-a.in', 8)
+                def fam = RELATIONAL.fixtureLines('genotypes/example_all.fam')
                 def step2Keep = RELATIONAL.resource(
                     outputDir,
                     'ldak-kvik-shared-fit.keep',
-                    fam.readLines().collect { line -> line.tokenize().take(2).join(' ') }.join('\n') + '\n',
+                    fam.collect { line -> line.tokenize().take(2).join(' ') }.join('\n') + '\n',
                 )
                 method_options = RELATIONAL.methodOptions(outputDir, 'ldak_kvik_prediction_identity', [
                     all_reuse: [ldak: [kvik_step2_keep: step2Keep]],
                     thin_common: [ldak: [kvik_step1_subset: 'thin_common']],
                     provided_a: [ldak: [kvik_step1_subset: 'provided', predictor_extract: sharedPredictors]],
                     provided_same_path: [ldak: [kvik_step1_subset: 'provided', predictor_extract: sharedPredictors]],
-                    provided_b: [ldak: [kvik_step1_subset: 'provided', predictor_extract: RELATIONAL.predictors(projectDir, outputDir, 'provided-b.in', 8)]],
-                    provided_changed: [ldak: [kvik_step1_subset: 'provided', predictor_extract: RELATIONAL.predictors(projectDir, outputDir, 'provided-changed.in', 9)]],
+                    provided_b: [ldak: [kvik_step1_subset: 'provided', predictor_extract: RELATIONAL.predictors(outputDir, 'provided-b.in', 8)]],
+                    provided_changed: [ldak: [kvik_step1_subset: 'provided', predictor_extract: RELATIONAL.predictors(outputDir, 'provided-changed.in', 9)]],
                 ])
             }
         }
@@ -417,8 +416,8 @@ nextflow_pipeline {
             when {
                 params {
                     outdir = "$outputDir"
-                    cohort_manifest = RELATIONAL.cohorts(projectDir, outputDir, "ldak_options_${scenario.name.replace(' ', '_')}")
-                    input = RELATIONAL.analyses(projectDir, outputDir, "ldak_options_${scenario.name.replace(' ', '_')}", { rows ->
+                    cohort_manifest = RELATIONAL.cohorts(outputDir, "ldak_options_${scenario.name.replace(' ', '_')}")
+                    input = RELATIONAL.analyses(outputDir, "ldak_options_${scenario.name.replace(' ', '_')}", { rows ->
                         rows[0].association_methods = 'ldak_kvik'
                         rows[0].heritability_methods = ''
                     })

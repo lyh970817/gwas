@@ -12,8 +12,8 @@ nextflow_workflow {
         when {
             workflow {
                 """
-                input[0] = file('${RELATIONAL.cohorts(projectDir, outputDir, 'validate_gwas_input')}', checkIfExists: true)
-                input[1] = file('${RELATIONAL.analyses(projectDir, outputDir, 'validate_gwas_input')}', checkIfExists: true)
+                input[0] = file('${RELATIONAL.cohorts(outputDir, 'validate_gwas_input')}', checkIfExists: true)
+                input[1] = file('${RELATIONAL.analyses(outputDir, 'validate_gwas_input')}', checkIfExists: true)
                 input[2] = null
                 input[3] = null
                 input[4] = null
@@ -54,8 +54,8 @@ nextflow_workflow {
                 """
                 input[0] = null
                 input[1] = null
-                input[2] = file('${RELATIONAL.summaryStatistics(projectDir, outputDir, 'external_only') { rows -> rows << RELATIONAL.summary(outputDir, 'external_bt') }}', checkIfExists: true)
-                input[3] = file('${RELATIONAL.summaryRelationships(projectDir, outputDir, 'external_only')}', checkIfExists: true)
+                input[2] = file('${RELATIONAL.summaryStatistics(outputDir, 'external_only') { rows -> rows << RELATIONAL.summary(outputDir, 'external_bt') }}', checkIfExists: true)
+                input[3] = file('${RELATIONAL.summaryRelationships(outputDir, 'external_only')}', checkIfExists: true)
                 input[4] = file('${RELATIONAL.referenceCatalog(outputDir, 'external_only')}', checkIfExists: true)
                 input[5] = file('${RELATIONAL.methodOptions(outputDir, 'external_only', [
                     unary_requests: [
@@ -121,22 +121,22 @@ nextflow_workflow {
         when {
             workflow {
                 """
-                input[0] = file('${RELATIONAL.cohorts(projectDir, outputDir, 'internal_summary') { rows ->
+                input[0] = file('${RELATIONAL.cohorts(outputDir, 'internal_summary') { rows ->
                     rows[0].pgen = RELATIONAL.resource(outputDir, 'internal_summary/example.pgen', '')
                     rows[0].psam = RELATIONAL.resource(outputDir, 'internal_summary/example.psam', '#IID\nexample\n')
                     rows[0].pvar = RELATIONAL.resource(outputDir, 'internal_summary/example.pvar', '#CHROM\tPOS\tID\tREF\tALT\n1\t1\trs1\tG\tA\n')
                 }}', checkIfExists: true)
-                input[1] = file('${RELATIONAL.analyses(projectDir, outputDir, 'internal_summary') { rows ->
+                input[1] = file('${RELATIONAL.analyses(outputDir, 'internal_summary') { rows ->
                     rows[0].phenotype = RELATIONAL.resource(outputDir, 'internal_summary/example.pheno', 'FID IID QT\nexample example 1\n')
                     rows[0].quant_covariates = ''
                     rows[0].cat_covariates = ''
                 }}', checkIfExists: true)
-                input[2] = file('${RELATIONAL.summaryStatistics(projectDir, outputDir, 'internal_summary') { rows ->
+                input[2] = file('${RELATIONAL.summaryStatistics(outputDir, 'internal_summary') { rows ->
                     rows.clear()
                     rows << RELATIONAL.internalSummary('example_pgen_qt', 'regenie', 'ldsc_h2')
                     rows << RELATIONAL.summary(outputDir, 'external_bt')
                 }}', checkIfExists: true)
-                input[3] = file('${RELATIONAL.summaryRelationships(projectDir, outputDir, 'internal_summary') { rows ->
+                input[3] = file('${RELATIONAL.summaryRelationships(outputDir, 'internal_summary') { rows ->
                     rows[0].left_summary_statistics_id = 'example_pgen_qt--regenie'
                     rows[0].relationship_methods = 'ldsc_rg'
                 }}', checkIfExists: true)
@@ -175,14 +175,14 @@ nextflow_workflow {
         when {
             workflow {
                 """
-                input[0] = file('${RELATIONAL.cohorts(projectDir, outputDir, 'internal_summary_prevalence') { rows ->
+                input[0] = file('${RELATIONAL.cohorts(outputDir, 'internal_summary_prevalence') { rows ->
                     rows[0].pgen = RELATIONAL.resource(outputDir, 'internal_summary_prevalence/example.pgen', '')
                     rows[0].psam = RELATIONAL.resource(outputDir, 'internal_summary_prevalence/example.psam', '#IID\nexample\n')
                     rows[0].pvar = RELATIONAL.resource(outputDir, 'internal_summary_prevalence/example.pvar', '#CHROM\tPOS\tID\tREF\tALT\n1\t1\trs1\tG\tA\n')
                 }}', checkIfExists: true)
-                input[1] = file('${RELATIONAL.analyses(projectDir, outputDir, 'internal_summary_prevalence') { rows ->
+                input[1] = file('${RELATIONAL.analyses(outputDir, 'internal_summary_prevalence') { rows ->
                     rows.clear()
-                    def analysis = RELATIONAL.analysis(projectDir, 'example_pgen_bt')
+                    def analysis = RELATIONAL.analysis('example_pgen_bt')
                     analysis.phenotype = RELATIONAL.resource(outputDir, 'internal_summary_prevalence/example.pheno', 'FID IID BT\nexample example 1\n')
                     analysis.quant_covariates = ''
                     analysis.cat_covariates = ''
@@ -190,7 +190,7 @@ nextflow_workflow {
                     analysis.sample_prevalence = 0.2
                     rows << analysis
                 }}', checkIfExists: true)
-                input[2] = file('${RELATIONAL.summaryStatistics(projectDir, outputDir, 'internal_summary_prevalence') { rows ->
+                input[2] = file('${RELATIONAL.summaryStatistics(outputDir, 'internal_summary_prevalence') { rows ->
                     rows.clear()
                     rows << RELATIONAL.internalSummary('example_pgen_bt', 'regenie', 'ldsc_h2')
                 }}', checkIfExists: true)
@@ -220,21 +220,21 @@ nextflow_workflow {
         when {
             workflow {
                 """
-                input[0] = file('${RELATIONAL.cohorts(projectDir, outputDir, 'pair_only_internal_prevalence')}', checkIfExists: true)
-                input[1] = file('${RELATIONAL.analyses(projectDir, outputDir, 'pair_only_internal_prevalence') { rows ->
+                input[0] = file('${RELATIONAL.cohorts(outputDir, 'pair_only_internal_prevalence')}', checkIfExists: true)
+                input[1] = file('${RELATIONAL.analyses(outputDir, 'pair_only_internal_prevalence') { rows ->
                     rows.clear()
-                    rows << RELATIONAL.analysis(projectDir, 'example_pgen_qt')
-                    def binary = RELATIONAL.analysis(projectDir, 'example_pgen_bt')
+                    rows << RELATIONAL.analysis('example_pgen_qt')
+                    def binary = RELATIONAL.analysis('example_pgen_bt')
                     binary.population_prevalence = 0.1
                     binary.sample_prevalence = 0.2
                     rows << binary
                 }}', checkIfExists: true)
-                input[2] = file('${RELATIONAL.summaryStatistics(projectDir, outputDir, 'pair_only_internal_prevalence') { rows ->
+                input[2] = file('${RELATIONAL.summaryStatistics(outputDir, 'pair_only_internal_prevalence') { rows ->
                     rows.clear()
                     rows << RELATIONAL.internalSummary('example_pgen_qt', 'regenie')
                     rows << RELATIONAL.internalSummary('example_pgen_bt', 'regenie')
                 }}', checkIfExists: true)
-                input[3] = file('${RELATIONAL.summaryRelationships(projectDir, outputDir, 'pair_only_internal_prevalence') { rows ->
+                input[3] = file('${RELATIONAL.summaryRelationships(outputDir, 'pair_only_internal_prevalence') { rows ->
                     rows[0].relationship_id = 'internal_pair'
                     rows[0].left_summary_statistics_id = 'example_pgen_qt--regenie'
                     rows[0].right_summary_statistics_id = 'example_pgen_bt--regenie'
@@ -276,11 +276,11 @@ nextflow_workflow {
             workflow {
                 """
                 input[0] = file('${RELATIONAL.retainColumns(
-                    RELATIONAL.cohorts(projectDir, outputDir, 'omitted_optional_columns'),
+                    RELATIONAL.cohorts(outputDir, 'omitted_optional_columns'),
                     ['cohort_id', 'genome_build', 'ancestry', 'pgen', 'psam', 'pvar'],
                 )}', checkIfExists: true)
                 input[1] = file('${RELATIONAL.retainColumns(
-                    RELATIONAL.analyses(projectDir, outputDir, 'omitted_optional_columns'),
+                    RELATIONAL.analyses(outputDir, 'omitted_optional_columns'),
                     ['analysis_id', 'cohort_id', 'trait_id', 'trait_type', 'phenotype', 'phenotype_column', 'association_methods'],
                 )}', checkIfExists: true)
                 input[2] = null
@@ -308,8 +308,8 @@ nextflow_workflow {
         when {
             workflow {
                 """
-                input[0] = file('${RELATIONAL.quoteHeaders(RELATIONAL.cohorts(projectDir, outputDir, 'quoted_headers'))}', checkIfExists: true)
-                input[1] = file('${RELATIONAL.quoteHeaders(RELATIONAL.analyses(projectDir, outputDir, 'quoted_headers'))}', checkIfExists: true)
+                input[0] = file('${RELATIONAL.quoteHeaders(RELATIONAL.cohorts(outputDir, 'quoted_headers'))}', checkIfExists: true)
+                input[1] = file('${RELATIONAL.quoteHeaders(RELATIONAL.analyses(outputDir, 'quoted_headers'))}', checkIfExists: true)
                 input[2] = null
                 input[3] = null
                 input[4] = null
@@ -335,8 +335,8 @@ nextflow_workflow {
         when {
             workflow {
                 """
-                input[0] = file('${RELATIONAL.cohorts(projectDir, outputDir, 'undeclared_view_id')}', checkIfExists: true)
-                input[1] = file('${RELATIONAL.analyses(projectDir, outputDir, 'undeclared_view_id')}', checkIfExists: true)
+                input[0] = file('${RELATIONAL.cohorts(outputDir, 'undeclared_view_id')}', checkIfExists: true)
+                input[1] = file('${RELATIONAL.analyses(outputDir, 'undeclared_view_id')}', checkIfExists: true)
                 input[2] = null
                 input[3] = null
                 input[4] = null
@@ -366,8 +366,8 @@ nextflow_workflow {
             when {
                 workflow {
                     """
-                    input[0] = file('${RELATIONAL.cohorts(projectDir, outputDir, "declared_view_id_${scenario.token.replaceAll(/[^a-z0-9]/, '_')}", { rows -> rows[0].genotype_view_id = scenario.token })}', checkIfExists: true)
-                    input[1] = file('${RELATIONAL.analyses(projectDir, outputDir, "declared_view_id_${scenario.token.replaceAll(/[^a-z0-9]/, '_')}")}', checkIfExists: true)
+                    input[0] = file('${RELATIONAL.cohorts(outputDir, "declared_view_id_${scenario.token.replaceAll(/[^a-z0-9]/, '_')}", { rows -> rows[0].genotype_view_id = scenario.token })}', checkIfExists: true)
+                    input[1] = file('${RELATIONAL.analyses(outputDir, "declared_view_id_${scenario.token.replaceAll(/[^a-z0-9]/, '_')}")}', checkIfExists: true)
                     input[2] = null
                     input[3] = null
                     input[4] = null
@@ -396,7 +396,7 @@ nextflow_workflow {
             workflow {
                 """
                 input[0] = null
-                input[1] = file('${RELATIONAL.analyses(projectDir, outputDir, 'analysis_only')}', checkIfExists: true)
+                input[1] = file('${RELATIONAL.analyses(outputDir, 'analysis_only')}', checkIfExists: true)
                 input[2] = null
                 input[3] = null
                 input[4] = null

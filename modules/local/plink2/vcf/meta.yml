@@ -10,8 +10,8 @@ description: |
   ## Configuration contract
 
   The module reads no pipeline metadata beyond `meta.id` for its tag and prefix. Callers supply import
-  options through `ext.args`. In this pipeline checkout, fixture materialization uses the module; the
-  analysis workflow accepts prebuilt PLINK bundles.
+  options through `ext.args`. No route in this pipeline calls the module; the analysis workflow accepts
+  prebuilt PLINK bundles.
 keywords:
   - plink2
   - vcf

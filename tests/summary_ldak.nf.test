@@ -13,7 +13,7 @@ nextflow_pipeline {
     def routeInputs = { projectDir, outputDir, name, model = 'LDAK-Thin', nativeArgs = ['--check-sums', 'NO'], binary = false, rightSamplePrevalence = 0.5 ->
         def leftSource = RELATIONAL.ldakGwaslabSummary(projectDir, outputDir, "${name}_left", 'trait1')
         def rightSource = RELATIONAL.ldakGwaslabSummary(projectDir, outputDir, "${name}_right", 'trait2')
-        def summaries = RELATIONAL.summaryStatistics(projectDir, outputDir, name, { rows ->
+        def summaries = RELATIONAL.summaryStatistics(outputDir, name, { rows ->
             rows[0].source = leftSource
             rows[0].heritability_methods = 'ldak_sumher'
             if (binary) {
@@ -32,7 +32,7 @@ nextflow_pipeline {
             }
             rows << right
         })
-        def relationships = RELATIONAL.summaryRelationships(projectDir, outputDir, name, { rows ->
+        def relationships = RELATIONAL.summaryRelationships(outputDir, name, { rows ->
             rows[0].right_summary_statistics_id = 'external_qt2'
             rows[0].relationship_methods = 'ldak_sumcors'
         })

@@ -12,9 +12,9 @@ nextflow_pipeline {
         when {
             params {
                 outdir = "$outputDir"
-                cohort_manifest = RELATIONAL.cohorts(projectDir, outputDir, "regenie_trait_semantics")
-                input = RELATIONAL.analyses(projectDir, outputDir, "regenie_trait_semantics", { rows ->
-                    def binary = RELATIONAL.analysis(projectDir, 'example_pgen_bt')
+                cohort_manifest = RELATIONAL.cohorts(outputDir, "regenie_trait_semantics")
+                input = RELATIONAL.analyses(outputDir, "regenie_trait_semantics", { rows ->
+                    def binary = RELATIONAL.analysis('example_pgen_bt')
                     def quantitativeWithoutCovariates = new LinkedHashMap(rows[0])
                     quantitativeWithoutCovariates.analysis_id = 'example_pgen_qt_no_covariates'
                     quantitativeWithoutCovariates.quant_covariates = ''
@@ -71,8 +71,8 @@ nextflow_pipeline {
         when {
             params {
                 outdir = "$outputDir"
-                cohort_manifest = RELATIONAL.cohorts(projectDir, outputDir, "undefined_cohort")
-                input = RELATIONAL.analyses(projectDir, outputDir, "undefined_cohort", { rows ->
+                cohort_manifest = RELATIONAL.cohorts(outputDir, "undefined_cohort")
+                input = RELATIONAL.analyses(outputDir, "undefined_cohort", { rows ->
                     rows[0].cohort_id = 'missing_cohort'
                 })
             }
@@ -104,7 +104,7 @@ nextflow_pipeline {
         when {
             params {
                 outdir = "$outputDir"
-                cohort_manifest = RELATIONAL.cohorts(projectDir, outputDir, "cohort_only")
+                cohort_manifest = RELATIONAL.cohorts(outputDir, "cohort_only")
                 input = null
             }
         }

@@ -13,9 +13,9 @@ nextflow_pipeline {
     // reads the binary column as a quantitative variable rather than inventing a phenotype file. Unlike the
     // HEreg helper this one keeps the shipped pair covariates, because MPH does fit them and reports a BLUE per
     // trait for each.
-    def quantitativePair = { projectDir, outputDir, name, methods, pairOptions = [:], mutateAnalyses = null ->
-        def analyses = RELATIONAL.analyses(projectDir, outputDir, name, { rows ->
-            def second = RELATIONAL.analysis(projectDir, 'example_pgen_bt')
+    def quantitativePair = { outputDir, name, methods, pairOptions = [:], mutateAnalyses = null ->
+        def analyses = RELATIONAL.analyses(outputDir, name, { rows ->
+            def second = RELATIONAL.analysis('example_pgen_bt')
             second.analysis_id = 'example_pgen_qt2'
             second.trait_id = 'QT2'
             second.trait_type = 'quantitative'
@@ -30,13 +30,13 @@ nextflow_pipeline {
                 mutateAnalyses(rows)
             }
         })
-        def relationships = RELATIONAL.relationships(projectDir, outputDir, name, { rows ->
+        def relationships = RELATIONAL.relationships(outputDir, name, { rows ->
             rows[0].relationship_id = 'qt_qt2'
             rows[0].right_analysis_id = 'example_pgen_qt2'
             rows[0].relationship_methods = methods
         })
         return [
-            cohort: RELATIONAL.cohorts(projectDir, outputDir, name),
+            cohort: RELATIONAL.cohorts(outputDir, name),
             analyses: analyses,
             relationships: relationships,
             options: RELATIONAL.methodOptions(outputDir, name, [analyses: [:], pair_requests: pairOptions]),
@@ -70,7 +70,6 @@ nextflow_pipeline {
         // conclude the route had broken.
         when {
             def inputs = quantitativePair(
-                projectDir,
                 outputDir,
                 'mph_bivariate_both',
                 'mph_bivariate_reml,mph_bivariate_reml_ldms',
@@ -159,7 +158,6 @@ nextflow_pipeline {
         // once and read by both builders, which is the claim.
         when {
             def inputs = quantitativePair(
-                projectDir,
                 outputDir,
                 'mph_bivariate_parity',
                 'gcta_bivariate_reml_ldms,mph_bivariate_reml_ldms',
@@ -234,7 +232,6 @@ nextflow_pipeline {
         // row and a relationship row cost one construction between them.
         when {
             def inputs = quantitativePair(
-                projectDir,
                 outputDir,
                 'mph_bivariate_dedup',
                 'mph_bivariate_reml_ldms',
@@ -285,8 +282,7 @@ nextflow_pipeline {
         // REML keeps every individual and fits an unbalanced design, so over a partially overlapping
         // relationship the two are not matched models. The native log reports the fitted sample size.
         when {
-            def source = new File("${FIXTURES.base(projectDir)}results/fixtures/pheno_cov/example.pheno")
-            def lines = source.readLines()
+            def lines = RELATIONAL.fixtureLines('pheno_cov/example.pheno')
             def header = lines.first().split('\t').toList()
             def column = header.indexOf('BT')
             def thinned = RELATIONAL.resource(
@@ -301,7 +297,6 @@ nextflow_pipeline {
                 }).join('\n') + '\n',
             )
             def inputs = quantitativePair(
-                projectDir,
                 outputDir,
                 'mph_bivariate_overlap',
                 'mph_bivariate_reml',
@@ -335,7 +330,6 @@ nextflow_pipeline {
 
         when {
             def inputs = quantitativePair(
-                projectDir,
                 outputDir,
                 'mph_bivariate_resume',
                 'mph_bivariate_reml_ldms',
@@ -383,7 +377,6 @@ nextflow_pipeline {
 
         when {
             def inputs = quantitativePair(
-                projectDir,
                 outputDir,
                 'mph_bivariate_stub',
                 'mph_bivariate_reml,mph_bivariate_reml_ldms,gcta_bivariate_reml,gcta_bivariate_reml_ldms',

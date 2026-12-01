@@ -1,0 +1,32 @@
+nextflow_pipeline {
+
+    name "Test the static heritability profile"
+    script "../main.nf"
+    profile "test_heritability"
+    tag "pipeline"
+    tag "static_profiles"
+
+    test("the heritability profile executes every route in the static heritability manifest") {
+
+        options "-stub"
+
+        when {
+            params {
+                outdir = "$outputDir"
+            }
+        }
+
+        then {
+            def versions = new File("${params.outdir}/pipeline_info/nf_core_gwas_software_mqc_versions.yml")
+            assertAll(
+                { assert workflow.success },
+                { assert TRACE.count(workflow, 'GCTA_REML') == 1 },
+                { assert TRACE.count(workflow, 'GCTA_REMLLDMS') == 1 },
+                { assert TRACE.count(workflow, 'LDAK_REML') == 1 },
+                { assert TRACE.count(workflow, 'LDAK_HE') == 1 },
+                { assert TRACE.count(workflow, 'LDAK_PCGC') == 1 },
+                { assert snapshot(removeNextflowVersion(versions.toString())).match('heritability-versions') },
+            )
+        }
+    }
+}

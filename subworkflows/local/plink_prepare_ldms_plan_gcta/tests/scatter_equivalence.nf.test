@@ -17,9 +17,9 @@ nextflow_workflow {
     // 1,100..111,000. Each chromosome spans about 110 kb, so the regions compared here are 50 kb and 100 kb:
     // GCTA 1.94.1 exits 139 when the span it is given is narrower than the region, and a
     // per-chromosome pass is given one chromosome's span.
-    def genotypes = { project_dir, plan_id ->
-        def root = "${FIXTURES.base(project_dir)}results/fixtures/genotypes/example_all."
-        return "[[id: '${plan_id}'], file('${root}bed', checkIfExists: true), file('${root}bim', checkIfExists: true), file('${root}fam', checkIfExists: true)]"
+    def genotypes = { plan_id ->
+        def member = { extension -> "file(params.pipelines_testdata_base_path + 'results/fixtures/genotypes/example_all.${extension}', checkIfExists: true)" }
+        return "[[id: '${plan_id}'], ${member('bed')}, ${member('bim')}, ${member('fam')}]"
     }
 
     def rowsOf = { table -> new File(table.toString()).readLines().collect { line -> line.tokenize() } }
@@ -64,7 +64,7 @@ nextflow_workflow {
             }
             workflow {
                 """
-                input[0] = channel.of(${genotypes(projectDir, 'region_50kb')}, ${genotypes(projectDir, 'region_100kb')})
+                input[0] = channel.of(${genotypes('region_50kb')}, ${genotypes('region_100kb')})
                 input[1] = channel.of([[id: 'region_50kb'], 50], [[id: 'region_100kb'], 100])
                 input[2] = channel.of([[id: 'region_50kb'], 4], [[id: 'region_100kb'], 4])
                 input[3] = channel.of([[id: 'region_50kb'], [0, 0.01, 0.05, 0.2, 0.5]], [[id: 'region_100kb'], [0, 0.01, 0.05, 0.2, 0.5]])
