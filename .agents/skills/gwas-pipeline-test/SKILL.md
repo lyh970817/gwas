@@ -1,6 +1,6 @@
 ---
 name: gwas-pipeline-test
-description: Run or debug this nf-core/gwas pipeline's fixture-backed nf-test routes or full local suite, or mirror its PR checks locally. Use for tests under tests/, GWAS_TEST_FIXTURES, nf-test-parallel, ci-local, native sharding, snapshot-staleness, or pipeline-behavior validation. Do not use for upstream component submission tests.
+description: Run or debug this nf-core/gwas pipeline's fixture-backed nf-test routes or full local suite, or mirror its PR checks locally. Use for tests under tests/, nf-test-parallel, ci-local, native sharding, snapshot-staleness, or pipeline-behavior validation. Do not use for upstream component submission tests.
 ---
 
 # Test the GWAS pipeline
@@ -8,52 +8,22 @@ description: Run or debug this nf-core/gwas pipeline's fixture-backed nf-test ro
 Read the root fixture-safety boundary, `tests/AGENTS.md`, and
 [`ci-and-testing.md`](../../../docs/coding-standards/ci-and-testing.md).
 
-## Resolve fixtures
+## Fixtures
 
-Two variables, and they are not interchangeable:
-
-- **`GWAS_TEST_FIXTURES`** is the materialized, checksum-verified runtime root the tests read
-  (`tests/lib/FIXTURES.groovy`, `conf/route_profile_resolver.config`). Every fixture-backed test needs it.
-  It is not an optional override.
-- **`GWAS_FIXTURE_SOURCE`** is the canonical source `tests/fixtures/materialize.sh` builds that root _from_.
-  Leave it unset to fetch the published `nf-core/test-datasets` `gwas` branch; set it to a URL root or a
-  local checkout to pin an unmerged source without committing a machine-specific path. There is no
-  auto-discovery of `.references/test-datasets-gwas` — name it here if you want it.
-
-Build the root once per shell and export it:
-
-```console
-export GWAS_TEST_FIXTURES=$(tests/fixtures/materialize.sh --profile docker)
-```
-
-The script prints the root on stdout and its progress on stderr; it is content-addressed and `flock`-guarded,
-so a second call on a warm cache is a sub-second no-op. The dev-shell
-`nf-test` and `nf-test-parallel` wrappers do this for you when the variable is unset and abort if it fails,
-so the export matters most when driving the jar directly. `tests/fixtures/nf-test.sh` is the same thing
-wrapped around a single focused run.
-
-The tests do not fall back to the published branch per case. `-profile test` does resolve its manifests
-from `raw.githubusercontent.com/nf-core/test-datasets/gwas/` for a standalone `nextflow run`, but hundreds of
-nf-test cases each fetching it would be slow and non-hermetic, so an unset `GWAS_TEST_FIXTURES` is a hard
-error in `FIXTURES.base`. Before it was one, an unset variable produced a run that started normally and then
-failed every fixture-backed case on schema validation — 211 of 776 cases, three hours in. It now fails in
-about three seconds naming the variable and the command. A modified fixture copy is not a drop-in either:
-`validateMaterializedRoot` checksums every file against `.complete.sha256`, so regenerate that manifest or
-materialize from a pinned `GWAS_FIXTURE_SOURCE`.
-
-The bundle is the 20 files published on the `gwas` branch plus the bivariate method-options document
-`materialize.sh` copies in from `assets/examples/relational`. Nothing is derived locally any more, so the
-`--profile` argument is accepted and ignored. The branch carries all 20, including the PLINK 2 and PLINK 1
-bundles `example_all.{pgen,psam,pvar,bed,bim,fam}` (nf-core/test-datasets#2282, merged 2026-09-24), so an
-unset `GWAS_FIXTURE_SOURCE` is complete; CI sets none either.
+Every fixture-backed test reads the published `nf-core/test-datasets` `gwas` branch over its URLs, as other
+nf-core pipelines do: `conf/test*.config` and component tests through `params.pipelines_testdata_base_path`,
+and `tests/lib/RELATIONAL.groovy` through the same URL spelled out in `RELATIONAL.TESTDATA`, because config
+params are not visible to Groovy test code. The suite keeps no local fixture copy, checksum manifest or source
+variable, so every run needs network access to `raw.githubusercontent.com`; an unreachable branch shows up as
+`checkIfExists`, schema `exists` or staging failures. A fixture a new test needs must already be published on
+that branch.
 
 ## Invocation environment and durations
 
 The dev shell's `nf-test` wrapper execs the jar directly with pinned Nextflow; do not export `NXF_VER` or
 hard-code `/nix/store` paths. That wrapper also carries the tuning the suite's wall clock depends on — a
-C1-only JIT and a capped heap through `NXF_JVM_ARGS`, `NXF_OFFLINE=true` once the Nextflow plugin cache is
-warm, and fixture materialization when `GWAS_TEST_FIXTURES` is unset — so route every run through it rather
-than invoking a jar directly. The `NXF_OFFLINE` probe reads `nextflow.config` from the working directory, so
+C1-only JIT and a capped heap through `NXF_JVM_ARGS`, and `NXF_OFFLINE=true` once the Nextflow plugin cache is
+warm — so route every run through it rather than invoking a jar directly. The `NXF_OFFLINE` probe reads `nextflow.config` from the working directory, so
 it only applies when you run from the repository root; from anywhere else the wrapper says so and leaves the
 variable alone. `NXF_OFFLINE` aborts a run
 instead of downloading when a plugin is missing, so the wrapper probes the cache first and falls back to an
@@ -76,16 +46,11 @@ For example:
 nf-test test tests/<route>.nf.test --profile +docker
 ```
 
-`tests/fixtures/nf-test.sh tests/<route>.nf.test --profile +docker` is the equivalent that materializes
-fixtures itself, for use outside the dev shell.
-
-Reuse an owned warm `NFT_WORKDIR` and the materialized fixture root across serial commands when they use the
-same checkout and fixture source. Keep concurrent runs isolated; do not share a live work directory. Coordinate
+Reuse an owned warm `NFT_WORKDIR` across serial commands when they use the same checkout. Keep concurrent runs isolated; do not share a live work directory. Coordinate
 one heavy test or build job at a time on this host; a sharded invocation is one coordinated job.
 
-For independently warranted broad validation, confirm `GWAS_TEST_FIXTURES` is exported (above), then
-use `nf-test-parallel --verbose` when the development shell provides it; it prints the fixture root it is
-using as its first line, so check that line rather than assuming. Select another
+For independently warranted broad validation, use `nf-test-parallel --verbose` when the development shell
+provides it. Select another
 profile with `NFT_PROFILE`, and `NFT_SHARD_ROOT` to put the shard work dirs and logs outside the synced
 repository folder (default `.nf-test-shards`). The shard count defaults to `min(6, max(1, floor(MemTotal_GB / 4)))` read from
 `/proc/meminfo`, because the ceiling is the box's memory rather than its cores: each shard runs a heap-capped
@@ -105,7 +70,6 @@ after one single-process nf-test command has installed the plugins.
 A declared-type tier can cover interactions spanning several packages without selecting every pipeline case:
 
 ```console
-export GWAS_TEST_FIXTURES=$(tests/fixtures/materialize.sh --profile docker)
 nf-test-parallel --filter=process,workflow,function --verbose
 ```
 
@@ -147,9 +111,7 @@ ci-local --rev <sha> lint                            # lint a given commit, as t
 ```
 
 `--base` (or `CI_LOCAL_BASE`) names the PR target; a `master`/`main` target switches on CI's release mode
-(`lint --release`, conda/docker/singularity). `--profile`, `--shards` and `--tag` shape the nf-test stage,
-which reads fixtures from the source CI does -- the published `gwas` branch, or a `fixture_source` that
-`nf-test.yml` pins -- unless a fixture variable is already set. Every selected stage runs,
+(`lint --release`, conda/docker/singularity). `--profile`, `--shards` and `--tag` shape the nf-test stage. Every selected stage runs,
 the summary prints PASS/FAIL/WARN/SKIP, and any FAIL exits nonzero; logs go under `~/.cache/gwas-ci-local/`.
 The three lint stages run in a temporary copy under `~/.cache/gwas-ci-local/`, removed on exit, never in the
 checkout: a local checkout carries ignored content CI never sees -- `nf-core pipelines lint` walks
@@ -194,6 +156,6 @@ complete suite after cleanup. Reuse evidence for the same candidate and scope ra
 validation; do not bracket purely snapshot maintenance with complete suites. Ordinary bounded changes need
 only the focused scope unless a canonical complete-suite trigger applies.
 
-Report exact scope, profile, fixture source, commands, pass/fail counts, snapshot warnings, environment
+Report exact scope, profile, commands, pass/fail counts, snapshot warnings, environment
 blockers, and whether the final gate is pending or complete. List any mechanical snapshot drift awaiting the
 final gate separately from successful behavioral evidence.

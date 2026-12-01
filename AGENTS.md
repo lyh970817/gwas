@@ -192,21 +192,13 @@ the exact boundary.
 
 ## Local fixture safety
 
-`.references/test-datasets-gwas` is read-only machine-local state. Never hard-code it in tracked code or make CI
-depend on it. Use a private copy for modified fixtures. The live resolver mechanisms own exact source
-resolution; `gwas-pipeline-test` owns test selection, execution, evidence, and reporting.
-
-The public `nf-core/test-datasets` `gwas` branch under `params.pipelines_testdata_base_path` is the canonical
-fixture source. `-profile test` resolves its manifests straight from that branch, so
-`nextflow run . -profile test,docker --outdir out` works from a clean clone with no environment variable and no
-side script. The nf-test suite does not read the branch per case: every nf-test invocation runs with
-`GWAS_TEST_FIXTURES` set from `tests/fixtures/materialize.sh`, which fetches the branch once into a
-checksum-verified cache entry, and the dev-shell `nf-test` and `nf-test-parallel` wrappers materialize it
-automatically when it is unset, aborting rather than starting a run without it. `GWAS_FIXTURE_SOURCE` pins
-another source root — a URL or a local checkout — which is how an unmerged fixture branch is tested without
-committing a machine-specific path. There is no auto-discovery of `.references/test-datasets-gwas`; point
-`GWAS_FIXTURE_SOURCE` at it explicitly. Run local compact-fixture benchmarks on the personal track, or
-explicitly pin and verify the local source.
+Tests and test profiles read the published `nf-core/test-datasets` `gwas` branch directly: configs and
+component tests through `params.pipelines_testdata_base_path` (or `params.modules_testdata_base_path`), and the
+Groovy helpers in `tests/lib/` through the same URL spelled out, because config params are not visible to test
+code. There is no local fixture copy, resolver, or override variable, so a run needs network access. A test that
+needs an edited fixture derives the copy inside its own output directory. A fixture must be published on that
+branch before any test uses it; never point tracked code at a machine-local checkout. `gwas-pipeline-test` owns
+test selection, execution, evidence, and reporting.
 
 `nf-test-parallel` derives its default shard count from `MemTotal` as `min(6, max(1, floor(GB / 4)))`, because
 shards contend for memory rather than cores: six shards need at least 24 GB, and this machine derives 3. Pass

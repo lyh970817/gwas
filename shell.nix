@@ -133,37 +133,6 @@ PY
       # NXF_JVM_ARGS still wins, so a one-off can measure or override it.
       export NXF_JVM_ARGS="''${NXF_JVM_ARGS:-${nfTestJvmArgs}}"
 
-      # Every fixture-backed test resolves its inputs from GWAS_TEST_FIXTURES rather than fetching the
-      # published nf-core/test-datasets branch per case, so an unset variable is a hard error in the
-      # tests. It used to be a silent one: a run looked healthy and then failed every fixture-backed
-      # case on schema validation -- 211 of 776 in one merge-gate run, three hours in. Materialize it
-      # here, exactly as tests/fixtures/nf-test.sh does for a focused run, so the variable is never the
-      # thing that is missing. Only `nf-test test` needs it, and materialization is a content-addressed
-      # no-op once the bundle is cached. GWAS_FIXTURE_SOURCE overrides the published source root.
-      if [[ "''${1:-}" == test && -z "''${GWAS_TEST_FIXTURES:-}" && -x tests/fixtures/materialize.sh ]]; then
-        fixture_profile=docker
-        fixture_args=("$@")
-        for (( index = 0; index < ''${#fixture_args[@]}; index++ )); do
-          case "''${fixture_args[index]}" in
-            --profile=*)
-              fixture_profile="''${fixture_args[index]#--profile=}"
-              ;;
-            --profile)
-              if (( index + 1 < ''${#fixture_args[@]} )); then
-                fixture_profile="''${fixture_args[index + 1]}"
-              fi
-              ;;
-          esac
-        done
-        fixture_profile="''${fixture_profile#+}"
-        if ! fixture_root="$(tests/fixtures/materialize.sh --profile "$fixture_profile")"; then
-          echo "nf-test: fixture materialization failed; refusing to run without GWAS_TEST_FIXTURES" >&2
-          exit 1
-        fi
-        export GWAS_TEST_FIXTURES="$fixture_root"
-        echo "nf-test: GWAS_TEST_FIXTURES=$fixture_root" >&2
-      fi
-
       # nextflow.config includes ''${custom_config_base}/nfcore_custom.config on every launch unless
       # NXF_OFFLINE is set, which costs a raw.githubusercontent.com round trip plus the Groovy parse of
       # ~80 institutional profile blocks per test case -- about 3.0s of a launch, only ~0.85s of it
@@ -271,19 +240,6 @@ PY
       # default keeps the in-repo path that .gitignore already covers.
       shard_root="''${NFT_SHARD_ROOT:-.nf-test-shards}"
 
-      # Materialize once here rather than letting six shards each do it: the bundle is
-      # content-addressed and flock-guarded so concurrent calls would be safe, just wasteful -- each
-      # one fetches the 20 published fixtures again. Aborting before any shard starts is the point --
-      # a broad run that discovers a fixture problem per shard wastes the whole run.
-      if [[ -z "''${GWAS_TEST_FIXTURES:-}" && -x tests/fixtures/materialize.sh ]]; then
-        if ! fixture_root="$(tests/fixtures/materialize.sh --profile "''${profile#+}")"; then
-          echo "nf-test-parallel: fixture materialization failed; no shard was started" >&2
-          exit 1
-        fi
-        export GWAS_TEST_FIXTURES="$fixture_root"
-      fi
-      echo "nf-test-parallel: GWAS_TEST_FIXTURES=''${GWAS_TEST_FIXTURES:-<unset>}"
-
       # The JVM tuning and the warm-cache-guarded NXF_OFFLINE now live in the nf-test wrapper this
       # calls, so every shard inherits them and a plain `nf-test` run gets them too.
 
@@ -346,13 +302,11 @@ PY
   #
   # Each stage mirrors one job and reads its pins from the same file CI does: the prek hooks and their
   # revisions from .pre-commit-config.yaml, the nf-core/tools release from `.nf-core.yml`
-  # `nf_core_version` (a private uvx environment, never the tools@dev `nf-core` above), and the fixture
-  # source from nf-test.yml's `fixture_source` when it pins one -- unpinned, as now, the materializer's
-  # default published branch applies, as in CI. What it cannot mirror, and why, is listed in the
-  # gwas-pipeline-test skill. Deliberate differences: Nextflow is this shell's pinned version, where the
-  # lint job takes setup-nextflow's latest-stable and nf-test also runs a non-blocking latest-everything
-  # leg; prek is nixpkgs' release, where prek-action installs the latest; and shards come from
-  # nf-test-parallel's memory-derived count rather than CI's seven runners.
+  # `nf_core_version` (a private uvx environment, never the tools@dev `nf-core` above). What it cannot
+  # mirror, and why, is listed in the gwas-pipeline-test skill. Deliberate differences: Nextflow is this
+  # shell's pinned version, where the lint job takes setup-nextflow's latest-stable and nf-test also runs a
+  # non-blocking latest-everything leg; prek is nixpkgs' release, where prek-action installs the latest;
+  # and shards come from nf-test-parallel's memory-derived count rather than CI's seven runners.
   #
   # The lint stages run in a throwaway copy of the tree, never in the checkout: CI's checkout holds only
   # the pushed commit, while a local checkout also carries ignored content -- the `.references/modules`
@@ -792,22 +746,11 @@ PY
           selection+=(--tag "$tag")
         fi
 
-        # CI reads the fixtures from the source nf-test.yml pins, so do the same unless the caller already
-        # chose a source or a materialized root. With no pin, leave GWAS_FIXTURE_SOURCE unset so the
-        # materializer's default published branch applies, as it does in CI.
-        if [[ -z "''${GWAS_TEST_FIXTURES:-}" && -z "''${GWAS_FIXTURE_SOURCE:-}" ]]; then
-          local pinned_source
-          pinned_source="$(sed -n 's/^[[:space:]]*fixture_source:[[:space:]]*\([^[:space:]#]*\).*/\1/p' .github/workflows/nf-test.yml | head -1)"
-          if [[ -n "$pinned_source" ]]; then
-            export GWAS_FIXTURE_SOURCE="$pinned_source"
-          fi
-        fi
-
         local profile
         local -a profile_list
         IFS=, read -r -a profile_list <<<"$profiles"
         for profile in "''${profile_list[@]}"; do
-          banner "nf-test ($profile, $scope''${GWAS_FIXTURE_SOURCE:+, fixtures from $GWAS_FIXTURE_SOURCE})"
+          banner "nf-test ($profile, $scope)"
           local dry_log="$out/nf-test-$profile.dry-run.log"
           # The same discovery get-shards runs: a dry run decides whether anything is selected and how many.
           if ! run_logged "$dry_log" nf-test test --profile="+$profile" --dry-run "''${selection[@]}" "''${test_paths[@]}" >/dev/null; then
