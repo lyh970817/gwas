@@ -14,24 +14,24 @@ nextflow_pipeline {
         when {
             params {
                 outdir = "$outputDir"
-                cohort_manifest = RELATIONAL.cohorts(projectDir, outputDir, 'internal_summary_routes')
-                input = RELATIONAL.analyses(projectDir, outputDir, 'internal_summary_routes') { rows ->
+                cohort_manifest = RELATIONAL.cohorts(outputDir, 'internal_summary_routes')
+                input = RELATIONAL.analyses(outputDir, 'internal_summary_routes') { rows ->
                     rows.clear()
-                    def quantitative = RELATIONAL.analysis(projectDir, 'example_pgen_qt')
+                    def quantitative = RELATIONAL.analysis('example_pgen_qt')
                     quantitative.association_methods = 'gcta_fastgwa'
                     rows << quantitative
-                    def binary = RELATIONAL.analysis(projectDir, 'example_pgen_bt')
+                    def binary = RELATIONAL.analysis('example_pgen_bt')
                     binary.association_methods = 'gcta_fastgwa'
                     binary.population_prevalence = 0.1
                     binary.sample_prevalence = 0.2
                     rows << binary
                 }
-                summary_statistics_manifest = RELATIONAL.summaryStatistics(projectDir, outputDir, 'internal_summary_routes') { rows ->
+                summary_statistics_manifest = RELATIONAL.summaryStatistics(outputDir, 'internal_summary_routes') { rows ->
                     rows.clear()
                     rows << RELATIONAL.internalSummary('example_pgen_qt', 'gcta_fastgwa', 'ldak_sumher,ldsc_h2')
                     rows << RELATIONAL.internalSummary('example_pgen_bt', 'gcta_fastgwa')
                 }
-                relationship_manifest = RELATIONAL.summaryRelationships(projectDir, outputDir, 'internal_summary_routes') { rows ->
+                relationship_manifest = RELATIONAL.summaryRelationships(outputDir, 'internal_summary_routes') { rows ->
                     rows[0].relationship_id = 'internal_pair'
                     rows[0].left_summary_statistics_id = 'example_pgen_qt--gcta_fastgwa'
                     rows[0].right_summary_statistics_id = 'example_pgen_bt--gcta_fastgwa'

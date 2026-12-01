@@ -12,16 +12,16 @@ nextflow_pipeline {
     // builds itself from the shipped `example_pgen` cohort at the default cutoff 0.05: the
     // `GCTA_MAKEBKSPARSE` output published by `--save_relatedness_matrices`, renamed. Supplying it therefore
     // has to reproduce the built route's fastGWA table byte for byte while running no matrix construction.
-    def inputs = { output_dir, project_dir, sparse_grm ->
-        def analyses = RELATIONAL.analyses(project_dir, output_dir, "gcta_fastgwa_supplied_${new File(sparse_grm).name}", { rows ->
+    def inputs = { output_dir, sparse_grm ->
+        def analyses = RELATIONAL.analyses(output_dir, "gcta_fastgwa_supplied_${new File(sparse_grm).name}", { rows ->
             rows.clear()
-            def row = RELATIONAL.analysis(project_dir, 'example_pgen_qt')
+            def row = RELATIONAL.analysis('example_pgen_qt')
             row.analysis_id = 'fastgwa_supplied'
             row.association_methods = 'gcta_fastgwa'
             rows << row
         })
         return [
-            cohort: RELATIONAL.cohorts(project_dir, output_dir, "gcta_fastgwa_supplied_${new File(sparse_grm).name}"),
+            cohort: RELATIONAL.cohorts(output_dir, "gcta_fastgwa_supplied_${new File(sparse_grm).name}"),
             analysis: analyses,
             options: RELATIONAL.methodOptions(output_dir, "gcta_fastgwa_supplied_${new File(sparse_grm).name}", [
                 fastgwa_supplied: [gcta: [sparse_grm: sparse_grm]],
@@ -36,7 +36,7 @@ nextflow_pipeline {
         when {
             params {
                 outdir = "$outputDir"
-                def linked = inputs(outputDir, projectDir, shipped_prefix(projectDir))
+                def linked = inputs(outputDir, shipped_prefix(projectDir))
                 cohort_manifest = linked.cohort
                 input = linked.analysis
                 method_options = linked.options
@@ -81,7 +81,7 @@ nextflow_pipeline {
             RELATIONAL.resource(outputDir, 'uncovering/gcta_sparse_grm.grm.sp', new File("${source}.grm.sp").text)
             params {
                 outdir = "$outputDir"
-                def linked = inputs(outputDir, projectDir, truncated_id - '.grm.id')
+                def linked = inputs(outputDir, truncated_id - '.grm.id')
                 cohort_manifest = linked.cohort
                 input = linked.analysis
                 method_options = linked.options

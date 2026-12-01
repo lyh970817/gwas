@@ -64,7 +64,7 @@ nextflow_process {
         when {
             process {
                 """
-                def root = '${FIXTURES.base(projectDir)}results/fixtures/genotypes/example_all.'
+                def root = params.pipelines_testdata_base_path + 'results/fixtures/genotypes/example_all.'
                 input[0] = [[id: 'focal'], file(root + 'bed', checkIfExists: true), file(root + 'bim', checkIfExists: true), file(root + 'fam', checkIfExists: true), 50, '2']
                 """
             }

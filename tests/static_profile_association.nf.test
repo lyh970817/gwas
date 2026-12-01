@@ -1,0 +1,31 @@
+nextflow_pipeline {
+
+    name "Test the static association profile"
+    script "../main.nf"
+    profile "test_association"
+    tag "pipeline"
+    tag "static_profiles"
+
+    test("the association profile executes every route in the static association manifest") {
+
+        options "-stub"
+
+        when {
+            params {
+                outdir = "$outputDir"
+            }
+        }
+
+        then {
+            def versions = new File("${params.outdir}/pipeline_info/nf_core_gwas_software_mqc_versions.yml")
+            assertAll(
+                { assert workflow.success },
+                { assert TRACE.count(workflow, 'REGENIE_STEP2') == 1 },
+                { assert TRACE.count(workflow, 'GCTA_FASTGWA') == 1 },
+                { assert TRACE.count(workflow, 'LDAK_KVIKSTEP2') == 1 },
+                { assert TRACE.count(workflow, 'GWASLAB_HARMONIZE') >= 3 },
+                { assert snapshot(removeNextflowVersion(versions.toString())).match('association-versions') },
+            )
+        }
+    }
+}

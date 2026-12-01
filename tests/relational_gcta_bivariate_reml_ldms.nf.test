@@ -9,9 +9,9 @@ nextflow_pipeline {
     tag "gcta"
     tag "gcta_bivariate_reml_ldms"
 
-    def pairInputs = { projectDir, outputDir, name, unary = false, strata = 1, grm_cutoff = null ->
-        def analyses = RELATIONAL.analyses(projectDir, outputDir, name, { rows ->
-            def binary = RELATIONAL.analysis(projectDir, 'example_pgen_bt')
+    def pairInputs = { outputDir, name, unary = false, strata = 1, grm_cutoff = null ->
+        def analyses = RELATIONAL.analyses(outputDir, name, { rows ->
+            def binary = RELATIONAL.analysis('example_pgen_bt')
             binary.population_prevalence = 0.1
             rows << binary
             rows.each { row ->
@@ -19,7 +19,7 @@ nextflow_pipeline {
                 row.heritability_methods = unary && row.analysis_id == 'example_pgen_qt' ? 'gcta_greml_ldms' : ''
             }
         })
-        def relationships = RELATIONAL.relationships(projectDir, outputDir, name, { rows ->
+        def relationships = RELATIONAL.relationships(outputDir, name, { rows ->
             rows[0].relationship_methods = 'gcta_bivariate_reml_ldms'
             if (strata > 1) {
                 // Measured on the pinned image with the pipeline's own compact cohort: the two-stratum
@@ -59,7 +59,7 @@ nextflow_pipeline {
             options.pair_requests['gcta_bivariate_reml_ldms--qt_bt'].grm_cutoff = grm_cutoff
         }
         return [
-            cohort: RELATIONAL.cohorts(projectDir, outputDir, name),
+            cohort: RELATIONAL.cohorts(outputDir, name),
             analyses: analyses,
             relationships: relationships,
             options: RELATIONAL.methodOptions(outputDir, name, options),
@@ -78,7 +78,7 @@ nextflow_pipeline {
 
     test("mixed quantitative-binary pair publishes native LDMS outputs") {
         when {
-            def inputs = pairInputs(projectDir, outputDir, 'gcta_bivariate_ldms_primary')
+            def inputs = pairInputs(outputDir, 'gcta_bivariate_ldms_primary')
             params {
                 outdir = "$outputDir"
                 cohort_manifest = inputs.cohort
@@ -120,7 +120,7 @@ nextflow_pipeline {
 
     test("a pair request with a relatedness cutoff passes the unrelated subset to the stratified fit as a keep list") {
         when {
-            def inputs = pairInputs(projectDir, outputDir, 'gcta_bivariate_ldms_grm_cutoff', false, 1, 0.15)
+            def inputs = pairInputs(outputDir, 'gcta_bivariate_ldms_grm_cutoff', false, 1, 0.15)
             params {
                 outdir = "$outputDir"
                 cohort_manifest = inputs.cohort
@@ -157,7 +157,7 @@ nextflow_pipeline {
 
     test("a two-stratum component plan publishes native per-stratum correlations") {
         when {
-            def inputs = pairInputs(projectDir, outputDir, 'gcta_bivariate_ldms_two_stratum', false, 2)
+            def inputs = pairInputs(outputDir, 'gcta_bivariate_ldms_two_stratum', false, 2)
             params {
                 outdir = "$outputDir"
                 cohort_manifest = inputs.cohort
@@ -194,7 +194,7 @@ nextflow_pipeline {
         tag "gcta_bivariate_reml_ldms_resume"
 
         when {
-            def inputs = pairInputs(projectDir, outputDir, 'gcta_bivariate_ldms_resume', false, 2)
+            def inputs = pairInputs(outputDir, 'gcta_bivariate_ldms_resume', false, 2)
             params {
                 outdir = "$outputDir"
                 cohort_manifest = inputs.cohort
@@ -206,7 +206,7 @@ nextflow_pipeline {
         }
 
         then {
-            def relationships = RELATIONAL.relationships(projectDir, outputDir, 'gcta_bivariate_ldms_resume', { rows ->
+            def relationships = RELATIONAL.relationships(outputDir, 'gcta_bivariate_ldms_resume', { rows ->
                 rows[0].relationship_methods = 'gcta_bivariate_reml_ldms'
                 rows[0].pair_quant_covariates = ''
                 rows[0].pair_cat_covariates = ''
@@ -243,7 +243,7 @@ nextflow_pipeline {
 
     test("scientifically identical unary and pair LDMS requests share one matrix family") {
         when {
-            def inputs = pairInputs(projectDir, outputDir, 'gcta_bivariate_ldms_reuse', true)
+            def inputs = pairInputs(outputDir, 'gcta_bivariate_ldms_reuse', true)
             params {
                 outdir = "$outputDir"
                 cohort_manifest = inputs.cohort

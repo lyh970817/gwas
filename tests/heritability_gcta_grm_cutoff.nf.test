@@ -16,15 +16,15 @@ nextflow_pipeline {
     // whose identifier list is a strict subset of its parent's. The cutoff is `0.15`: measured on the fixture with
     // the pinned GCTA, `--grm-cutoff 0.15` drops nine of the 200 samples where `0.2` drops none and `0.1` drops
     // 81, so the child is a real subset that still leaves the REML fits well conditioned.
-    def inputs = { output_dir, project_dir ->
-        def analyses = RELATIONAL.analyses(project_dir, output_dir, 'gcta_grm_cutoff', { rows ->
+    def inputs = { output_dir ->
+        def analyses = RELATIONAL.analyses(output_dir, 'gcta_grm_cutoff', { rows ->
             rows.clear()
             [
                 [analysis_id: 'dense_cutoff', heritability_methods: 'gcta_greml'],
                 [analysis_id: 'ldms_cutoff', heritability_methods: 'gcta_greml_ldms'],
                 [analysis_id: 'dense_full', heritability_methods: 'gcta_greml'],
             ].each { declared ->
-                def row = RELATIONAL.analysis(project_dir, 'example_pgen_qt')
+                def row = RELATIONAL.analysis('example_pgen_qt')
                 row.analysis_id = declared.analysis_id
                 row.association_methods = ''
                 row.heritability_methods = declared.heritability_methods
@@ -36,7 +36,7 @@ nextflow_pipeline {
             ldms_cutoff: [gcta: [grm_cutoff: 0.15, ld_score_region_kb: 50, ld_bins: 1, ldms_maf_edges: [0, 0.5]]],
         ])
         return [
-            cohort: RELATIONAL.cohorts(project_dir, output_dir, 'gcta_grm_cutoff'),
+            cohort: RELATIONAL.cohorts(output_dir, 'gcta_grm_cutoff'),
             analysis: analyses,
             options: options,
         ]
@@ -61,7 +61,7 @@ nextflow_pipeline {
         when {
             params {
                 outdir = "$outputDir"
-                def linked = inputs(outputDir, projectDir)
+                def linked = inputs(outputDir)
                 cohort_manifest = linked.cohort
                 input = linked.analysis
                 method_options = linked.options

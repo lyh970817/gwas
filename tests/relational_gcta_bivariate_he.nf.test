@@ -13,9 +13,9 @@ nextflow_pipeline {
     // so every valid case here declares two quantitative endpoints and no pair covariates. The shipped
     // fixture carries one quantitative and one binary trait, so the second quantitative endpoint reads the
     // binary column as a quantitative variable rather than inventing a phenotype file.
-    def quantitativePair = { projectDir, outputDir, name, methods, pairOptions = [:], mutateRelationships = null ->
-        def analyses = RELATIONAL.analyses(projectDir, outputDir, name, { rows ->
-            def second = RELATIONAL.analysis(projectDir, 'example_pgen_bt')
+    def quantitativePair = { outputDir, name, methods, pairOptions = [:], mutateRelationships = null ->
+        def analyses = RELATIONAL.analyses(outputDir, name, { rows ->
+            def second = RELATIONAL.analysis('example_pgen_bt')
             second.analysis_id = 'example_pgen_qt2'
             second.trait_id = 'QT2'
             second.trait_type = 'quantitative'
@@ -27,7 +27,7 @@ nextflow_pipeline {
                 row.heritability_methods = ''
             }
         })
-        def relationships = RELATIONAL.relationships(projectDir, outputDir, name, { rows ->
+        def relationships = RELATIONAL.relationships(outputDir, name, { rows ->
             rows[0].relationship_id = 'qt_qt2'
             rows[0].right_analysis_id = 'example_pgen_qt2'
             rows[0].relationship_methods = methods
@@ -38,7 +38,7 @@ nextflow_pipeline {
             }
         })
         return [
-            cohort: RELATIONAL.cohorts(projectDir, outputDir, name),
+            cohort: RELATIONAL.cohorts(outputDir, name),
             analyses: analyses,
             relationships: relationships,
             options: RELATIONAL.methodOptions(outputDir, name, [analyses: [:], pair_requests: pairOptions]),
@@ -64,7 +64,6 @@ nextflow_pipeline {
 
         when {
             def inputs = quantitativePair(
-                projectDir,
                 outputDir,
                 'gcta_bivariate_he_shared_dense',
                 'gcta_bivariate_reml,gcta_bivariate_he',
@@ -112,7 +111,6 @@ nextflow_pipeline {
                 ldms_maf_edges: [0, 0.5],
             ]
             def inputs = quantitativePair(
-                projectDir,
                 outputDir,
                 'gcta_bivariate_he_shared_ldms',
                 'gcta_bivariate_reml_ldms,gcta_bivariate_he_ldms',
@@ -148,7 +146,7 @@ nextflow_pipeline {
 
     test("dense HEreg publishes its native result and log") {
         when {
-            def inputs = quantitativePair(projectDir, outputDir, 'gcta_bivariate_he_dense', 'gcta_bivariate_he')
+            def inputs = quantitativePair(outputDir, 'gcta_bivariate_he_dense', 'gcta_bivariate_he')
             params {
                 outdir = "$outputDir"
                 cohort_manifest = inputs.cohort
@@ -189,7 +187,6 @@ nextflow_pipeline {
             // layout with no `Sum of ...` rows and no `Total rG`, and that single component is the
             // genome-wide total.
             def inputs = quantitativePair(
-                projectDir,
                 outputDir,
                 'gcta_bivariate_he_ldms_single',
                 'gcta_bivariate_he_ldms',
@@ -229,7 +226,6 @@ nextflow_pipeline {
             // Two LD-score strata: the bins are quantile defined, so both are non-empty by construction and
             // GCTA writes the multi-component layout with its own `Sum of ...` totals and `Total rG`.
             def inputs = quantitativePair(
-                projectDir,
                 outputDir,
                 'gcta_bivariate_he_ldms_components',
                 'gcta_bivariate_he_ldms',

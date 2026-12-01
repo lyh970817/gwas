@@ -38,19 +38,19 @@ nextflow_pipeline {
             }
     }
 
-    def inputs = { output_dir, project_dir, String scenario, String subset, boolean binary = false ->
+    def inputs = { output_dir, String scenario, String subset, boolean binary = false ->
         def analysis_id = binary ? 'example_pgen_bt' : 'example_pgen_qt'
         def cohort_id = 'example_pgen'
-        def analyses = RELATIONAL.analyses(project_dir, output_dir, scenario, { rows ->
-            rows[0] = RELATIONAL.analysis(project_dir, analysis_id)
+        def analyses = RELATIONAL.analyses(output_dir, scenario, { rows ->
+            rows[0] = RELATIONAL.analysis(analysis_id)
             rows[0].association_methods = 'ldak_kvik'
         })
         def ldak = [kvik_step1_subset: subset]
         if (subset == 'provided') {
-            ldak.predictor_extract = RELATIONAL.predictors(project_dir, output_dir, 'kvik_provided.in', 220)
+            ldak.predictor_extract = RELATIONAL.predictors(output_dir, 'kvik_provided.in', 220)
         }
         return [
-            cohort: RELATIONAL.cohorts(project_dir, output_dir, scenario, { rows ->
+            cohort: RELATIONAL.cohorts(output_dir, scenario, { rows ->
                 rows[0] = RELATIONAL.cohort(cohort_id)
             }),
             analysis: analyses,
@@ -70,7 +70,7 @@ nextflow_pipeline {
         when {
             params {
                 outdir = "$outputDir"
-                def linked = inputs(outputDir, projectDir, 'ldak_kvik_all', 'all')
+                def linked = inputs(outputDir, 'ldak_kvik_all', 'all')
                 cohort_manifest = linked.cohort
                 input = linked.analysis
                 method_options = linked.options
@@ -162,7 +162,7 @@ nextflow_pipeline {
         when {
             params {
                 outdir = "$outputDir"
-                def linked = inputs(outputDir, projectDir, 'ldak_kvik_thin_common', 'thin_common')
+                def linked = inputs(outputDir, 'ldak_kvik_thin_common', 'thin_common')
                 cohort_manifest = linked.cohort
                 input = linked.analysis
                 method_options = linked.options
@@ -208,7 +208,7 @@ nextflow_pipeline {
         when {
             params {
                 outdir = "$outputDir"
-                def linked = inputs(outputDir, projectDir, 'ldak_kvik_provided', 'provided')
+                def linked = inputs(outputDir, 'ldak_kvik_provided', 'provided')
                 cohort_manifest = linked.cohort
                 input = linked.analysis
                 method_options = linked.options
@@ -248,7 +248,7 @@ nextflow_pipeline {
         when {
             params {
                 outdir = "$outputDir"
-                def linked = inputs(outputDir, projectDir, 'ldak_kvik_binary', 'all', true)
+                def linked = inputs(outputDir, 'ldak_kvik_binary', 'all', true)
                 cohort_manifest = linked.cohort
                 input = linked.analysis
                 method_options = linked.options

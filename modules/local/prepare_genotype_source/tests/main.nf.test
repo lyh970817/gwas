@@ -8,18 +8,16 @@ nextflow_process {
     tag "modules_local"
     tag "prepare_genotype_source"
 
-    def fixtures = { project_dir -> "${FIXTURES.base(project_dir)}results/fixtures/genotypes/" }
+    // The published nf-core/test-datasets genotypes, named literally because the expected digests below are
+    // computed in Groovy test code, which does not see config params, from the very URLs the task stages.
+    def fixtures = 'https://raw.githubusercontent.com/nf-core/test-datasets/gwas/results/fixtures/genotypes/'
 
     def rows = { produced -> path(produced).readLines().findAll { line -> line.trim() }.collect { line -> line.split('\t', -1) as List } }
 
     // The expected digests are computed here from the same files the task staged, per the bundle-derived
     // literal rule: nothing about the fixture's content is written down, so a fixture bump cannot silently
     // agree with a stale constant.
-    def sha256 = { location ->
-        def digest = java.security.MessageDigest.getInstance('SHA-256')
-        new File(location.toString()).eachByte(8192) { buffer, count -> digest.update(buffer, 0, count) }
-        return digest.digest().encodeHex().toString()
-    }
+    def sha256 = { location -> java.security.MessageDigest.getInstance('SHA-256').digest(new URL(location.toString()).bytes).encodeHex().toString() }
 
     test("example_all - a PLINK 2 bundle yields one row per member in supplied order and one bundle identity") {
 
@@ -29,9 +27,9 @@ nextflow_process {
                 input[0] = [
                     [ id:'cohort_pgen', genotype_format:'plink2' ],
                     [
-                        file('${fixtures.call(projectDir)}example_all.pgen', checkIfExists: true),
-                        file('${fixtures.call(projectDir)}example_all.psam', checkIfExists: true),
-                        file('${fixtures.call(projectDir)}example_all.pvar', checkIfExists: true),
+                        file('${fixtures}example_all.pgen', checkIfExists: true),
+                        file('${fixtures}example_all.psam', checkIfExists: true),
+                        file('${fixtures}example_all.pvar', checkIfExists: true),
                     ],
                 ]
                 """
@@ -42,7 +40,7 @@ nextflow_process {
             def members = rows(process.out.source_members.get(0).get(1))
             def identity = path(process.out.source_identity.get(0).get(1)).text.trim()
             def expected = ['pgen', 'psam', 'pvar'].collect { role ->
-                [role, "example_all.${role}", new File("${fixtures.call(projectDir)}example_all.${role}").length().toString(), sha256("${fixtures.call(projectDir)}example_all.${role}")]
+                [role, "example_all.${role}", new URL("${fixtures}example_all.${role}").bytes.length.toString(), sha256("${fixtures}example_all.${role}")]
             }
             assertAll(
                 { assert process.success },
@@ -63,9 +61,9 @@ nextflow_process {
                 input[0] = [
                     [ id:'cohort_plink1', genotype_format:'plink1' ],
                     [
-                        file('${fixtures.call(projectDir)}example_all.bed', checkIfExists: true),
-                        file('${fixtures.call(projectDir)}example_all.bim', checkIfExists: true),
-                        file('${fixtures.call(projectDir)}example_all.fam', checkIfExists: true),
+                        file('${fixtures}example_all.bed', checkIfExists: true),
+                        file('${fixtures}example_all.bim', checkIfExists: true),
+                        file('${fixtures}example_all.fam', checkIfExists: true),
                     ],
                 ]
                 """
@@ -78,7 +76,7 @@ nextflow_process {
                 { assert process.success },
                 { assert members.collect { row -> row[0] } == ['bed', 'bim', 'fam'] },
                 { assert members.every { row -> row[3] ==~ /^[0-9a-f]{64}$/ } },
-                { assert members.collect { row -> row[3] } == ['bed', 'bim', 'fam'].collect { role -> sha256("${fixtures.call(projectDir)}example_all.${role}") } },
+                { assert members.collect { row -> row[3] } == ['bed', 'bim', 'fam'].collect { role -> sha256("${fixtures}example_all.${role}") } },
             )
         }
     }
@@ -89,10 +87,9 @@ nextflow_process {
             process {
                 """
                 def renamed = { name, target ->
-                    def copy = new File("\${workDir}/renamed_\${target}")
-                    copy.parentFile.mkdirs()
-                    copy.bytes = new File('${fixtures.call(projectDir)}' + name).bytes
-                    return copy.absolutePath
+                    def copy = file("\${workDir}/renamed_\${target}")
+                    file('${fixtures}' + name).copyTo(copy)
+                    return copy
                 }
                 input[0] = [
                     [ id:'cohort_renamed', genotype_format:'plink2' ],
@@ -112,7 +109,7 @@ nextflow_process {
             // The identity folds only the role and digest columns, so a byte-identical bundle under different
             // names has the same identity while its provenance record still names the researcher's own files.
             def expectedIdentity = java.security.MessageDigest.getInstance('SHA-256').digest(
-                ['pgen', 'psam', 'pvar'].collect { role -> "${role}\t${sha256("${fixtures.call(projectDir)}example_all.${role}")}\n" }.join('').getBytes('UTF-8')
+                ['pgen', 'psam', 'pvar'].collect { role -> "${role}\t${sha256("${fixtures}example_all.${role}")}\n" }.join('').getBytes('UTF-8')
             ).encodeHex().toString()
             assertAll(
                 { assert process.success },
@@ -132,9 +129,9 @@ nextflow_process {
                 input[0] = [
                     [ id:'cohort_plink1', genotype_format:'plink1' ],
                     [
-                        file('${fixtures.call(projectDir)}example_all.bed', checkIfExists: true),
-                        file('${fixtures.call(projectDir)}example_all.bim', checkIfExists: true),
-                        file('${fixtures.call(projectDir)}example_all.fam', checkIfExists: true),
+                        file('${fixtures}example_all.bed', checkIfExists: true),
+                        file('${fixtures}example_all.bim', checkIfExists: true),
+                        file('${fixtures}example_all.fam', checkIfExists: true),
                     ],
                 ]
                 """

@@ -12,9 +12,9 @@ nextflow_pipeline {
         when {
             params {
                 outdir = "$outputDir"
-                cohort_manifest = RELATIONAL.cohorts(projectDir, outputDir, 'gcta_greml_defaults')
-                input = RELATIONAL.analyses(projectDir, outputDir, 'gcta_greml_defaults', { rows ->
-                    def binary = RELATIONAL.analysis(projectDir, 'example_pgen_bt')
+                cohort_manifest = RELATIONAL.cohorts(outputDir, 'gcta_greml_defaults')
+                input = RELATIONAL.analyses(outputDir, 'gcta_greml_defaults', { rows ->
+                    def binary = RELATIONAL.analysis('example_pgen_bt')
                     binary.population_prevalence = 0.1
                     rows << binary
                     rows.each { row ->
@@ -57,8 +57,8 @@ nextflow_pipeline {
         when {
             params {
                 outdir = "$outputDir"
-                cohort_manifest = RELATIONAL.cohorts(projectDir, outputDir, 'gcta_greml_string_parts')
-                input = RELATIONAL.analyses(projectDir, outputDir, 'gcta_greml_string_parts', { rows ->
+                cohort_manifest = RELATIONAL.cohorts(outputDir, 'gcta_greml_string_parts')
+                input = RELATIONAL.analyses(outputDir, 'gcta_greml_string_parts', { rows ->
                     rows.each { row ->
                         row.association_methods = ''
                         row.heritability_methods = 'gcta_greml'
@@ -81,9 +81,9 @@ nextflow_pipeline {
         when {
             params {
                 outdir = "$outputDir"
-                cohort_manifest = RELATIONAL.cohorts(projectDir, outputDir, 'gcta_greml_overrides')
-                input = RELATIONAL.analyses(projectDir, outputDir, 'gcta_greml_overrides', { rows ->
-                    def binary = RELATIONAL.analysis(projectDir, 'example_pgen_bt')
+                cohort_manifest = RELATIONAL.cohorts(outputDir, 'gcta_greml_overrides')
+                input = RELATIONAL.analyses(outputDir, 'gcta_greml_overrides', { rows ->
+                    def binary = RELATIONAL.analysis('example_pgen_bt')
                     rows << binary
                     def estimatorOnly = new LinkedHashMap(rows[0])
                     estimatorOnly.analysis_id = 'qt_unconstrained'
@@ -140,8 +140,8 @@ nextflow_pipeline {
             when {
                 params {
                     outdir = "$outputDir"
-                    cohort_manifest = RELATIONAL.cohorts(projectDir, outputDir, "gcta_options_${scenario.name.replace(' ', '_')}")
-                    input = RELATIONAL.analyses(projectDir, outputDir, "gcta_options_${scenario.name.replace(' ', '_')}", { rows ->
+                    cohort_manifest = RELATIONAL.cohorts(outputDir, "gcta_options_${scenario.name.replace(' ', '_')}")
+                    input = RELATIONAL.analyses(outputDir, "gcta_options_${scenario.name.replace(' ', '_')}", { rows ->
                         rows[0].association_methods = scenario.unselected ? 'regenie' : ''
                         rows[0].heritability_methods = scenario.unselected ? '' : 'gcta_greml'
                     })

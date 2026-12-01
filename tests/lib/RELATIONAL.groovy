@@ -1,8 +1,24 @@
 // Linked-manifest builders for pipeline-level tests.
 //
-// Fixture paths name the portable nf-core/test-datasets GWAS bundle and are resolved through FIXTURES.base,
-// so local development retains the GWAS_TEST_FIXTURES override without a second public input path.
+// Fixture cells name the published nf-core/test-datasets `gwas` fixtures by URL, exactly as the published
+// manifests do, and the helpers that derive an edited copy read the published file over the same URL.
 class RELATIONAL {
+
+    // The location `params.pipelines_testdata_base_path` names in tests/nextflow.config. Config params are not
+    // visible to Groovy test code, so the URL is spelled out here.
+    static final String TESTDATA = 'https://raw.githubusercontent.com/nf-core/test-datasets/gwas/results/fixtures/'
+
+    static String fixture(String path) {
+        return "${TESTDATA}${path}".toString()
+    }
+
+    static String fixtureText(String path) {
+        return new URL(fixture(path)).getText('UTF-8')
+    }
+
+    static List<String> fixtureLines(String path) {
+        return fixtureText(path).readLines()
+    }
 
     // Gzip member metadata is not scientific content. Snapshot decompressed text with
     // normalised line endings while retaining the relative filename for attribution.
@@ -22,17 +38,16 @@ class RELATIONAL {
         return hashes.sort()
     }
 
-    static String cohorts(Object projectDir, Object outputDir, String name, Closure mutate = null) {
+    static String cohorts(Object outputDir, String name, Closure mutate = null) {
         def header = ['cohort_id', 'genome_build', 'ancestry', 'pgen', 'psam', 'pvar', 'bed', 'bim', 'fam', 'genotype_view_id']
         def rows = [cohort('example_pgen')]
         if (mutate) {
             mutate(rows)
         }
-        return materialise(projectDir, outputDir, name, 'cohorts', header, rows, ['pgen', 'psam', 'pvar', 'bed', 'bim', 'fam'])
+        return materialise(outputDir, name, 'cohorts', header, rows)
     }
 
     static Map cohort(String cohortId) {
-        def fixture = { path -> "${FIXTURES.UPSTREAM}results/fixtures/${path}" }
         def cohorts = [
             example_pgen: [
                 cohort_id: 'example_pgen',
@@ -87,7 +102,7 @@ class RELATIONAL {
         return manifestPath
     }
 
-    static String analyses(Object projectDir, Object outputDir, String name, Closure mutate = null) {
+    static String analyses(Object outputDir, String name, Closure mutate = null) {
         def header = [
             'analysis_id',
             'cohort_id',
@@ -104,22 +119,14 @@ class RELATIONAL {
             'population_prevalence',
             'sample_prevalence',
         ]
-        def rows = [analysis(projectDir, 'example_pgen_qt')]
+        def rows = [analysis('example_pgen_qt')]
         if (mutate) {
             mutate(rows)
         }
-        return materialise(
-            projectDir,
-            outputDir,
-            name,
-            'analyses',
-            header,
-            rows,
-            ['phenotype', 'quant_covariates', 'cat_covariates'],
-        )
+        return materialise(outputDir, name, 'analyses', header, rows)
     }
 
-    static String relationships(Object projectDir, Object outputDir, String name, Closure mutate = null) {
+    static String relationships(Object outputDir, String name, Closure mutate = null) {
         def header = [
             'relationship_id',
             'left_analysis_id',
@@ -134,18 +141,10 @@ class RELATIONAL {
         if (mutate) {
             mutate(rows)
         }
-        return materialise(
-            projectDir,
-            outputDir,
-            name,
-            'relationships',
-            header,
-            rows,
-            ['pair_quant_covariates', 'pair_cat_covariates'],
-        )
+        return materialise(outputDir, name, 'relationships', header, rows)
     }
 
-    static String summaryStatistics(Object projectDir, Object outputDir, String name, Closure mutate = null) {
+    static String summaryStatistics(Object outputDir, String name, Closure mutate = null) {
         def header = [
             'summary_statistics_id',
             'trait_id',
@@ -170,7 +169,7 @@ class RELATIONAL {
         if (mutate) {
             mutate(rows)
         }
-        return materialise(projectDir, outputDir, name, 'summary_statistics', header, rows, ['source'])
+        return materialise(outputDir, name, 'summary_statistics', header, rows)
     }
 
     static Map summary(Object outputDir, String summaryStatisticsId) {
@@ -236,7 +235,7 @@ class RELATIONAL {
         ]
     }
 
-    static String summaryRelationships(Object projectDir, Object outputDir, String name, Closure mutate = null) {
+    static String summaryRelationships(Object outputDir, String name, Closure mutate = null) {
         def header = [
             'relationship_id',
             'left_analysis_id',
@@ -260,15 +259,7 @@ class RELATIONAL {
         if (mutate) {
             mutate(rows)
         }
-        return materialise(
-            projectDir,
-            outputDir,
-            name,
-            'summary_relationships',
-            header,
-            rows,
-            ['pair_quant_covariates', 'pair_cat_covariates'],
-        )
+        return materialise(outputDir, name, 'summary_relationships', header, rows)
     }
 
     static String referenceCatalog(Object outputDir, String name) {
@@ -462,7 +453,6 @@ class RELATIONAL {
     }
 
     static Map relationship(String relationshipId) {
-        def fixture = { path -> "${FIXTURES.UPSTREAM}results/fixtures/${path}" }
         def relationships = [
             qt_bt: [
                 relationship_id: 'qt_bt',
@@ -481,8 +471,7 @@ class RELATIONAL {
         return new LinkedHashMap(relationships[relationshipId])
     }
 
-    static Map analysis(Object projectDir, String analysisId) {
-        def fixture = { path -> "${FIXTURES.UPSTREAM}results/fixtures/${path}" }
+    static Map analysis(String analysisId) {
         def common = [
             cohort_id: 'example_pgen',
             phenotype: fixture('pheno_cov/example.pheno'),
@@ -526,14 +515,12 @@ class RELATIONAL {
         return new LinkedHashMap(analyses[analysisId])
     }
 
-    static Map twoChromosomePlink1(Object projectDir, Object outputDir, String name) {
+    static Map twoChromosomePlink1(Object outputDir, String name) {
         def source = cohort('example_bfile')
-        def fixtureBase = FIXTURES.base(projectDir)
         def directory = new File(new File(outputDir.toString()).parentFile, "resources/${name}")
         directory.mkdirs()
-        def sourcePath = { value -> value.toString().replace(FIXTURES.UPSTREAM, fixtureBase) }
-        def sourceBytes = { value -> new File(sourcePath(value)).bytes }
-        def sourceLines = { value -> new File(sourcePath(value)).readLines() }
+        def sourceBytes = { value -> new URL(value.toString()).bytes }
+        def sourceLines = { value -> new URL(value.toString()).getText('UTF-8').readLines() }
         def bed = new File(directory, 'example_two_chromosomes.bed')
         def bim = new File(directory, 'example_two_chromosomes.bim')
         def fam = new File(directory, 'example_two_chromosomes.fam')
@@ -550,10 +537,8 @@ class RELATIONAL {
         return [bed: bed.absolutePath, bim: bim.absolutePath, fam: fam.absolutePath]
     }
 
-    static String predictors(Object projectDir, Object outputDir, String name, int count) {
-        def source = cohort('example_pgen').pvar
-        def fixture = source.toString().replace(FIXTURES.UPSTREAM, FIXTURES.base(projectDir))
-        def lines = new File(fixture).readLines()
+    static String predictors(Object outputDir, String name, int count) {
+        def lines = fixtureLines('genotypes/example_all.pvar')
         def records = lines.findAll { line -> line && !line.startsWith('#') }
         def firstCount = Math.max(1, (int) (count / 2))
         def predictors = (records.take(firstCount) + records.takeRight(count - firstCount))
@@ -564,10 +549,8 @@ class RELATIONAL {
     // `stride` names every `stride`-th predictor, so `2` produces a weights file covering half the cohort's
     // predictors. LDAK gives weight zero to every predictor a weights file omits and only warns about it, so
     // a partial file is a legitimate — and testable — input rather than an error.
-    static String weights(Object projectDir, Object outputDir, String name, int value, int stride = 1) {
-        def source = cohort('example_pgen').pvar
-        def fixture = source.toString().replace(FIXTURES.UPSTREAM, FIXTURES.base(projectDir))
-        def lines = new File(fixture).readLines()
+    static String weights(Object outputDir, String name, int value, int stride = 1) {
+        def lines = fixtureLines('genotypes/example_all.pvar')
         def content = lines
             .findAll { line -> line && !line.startsWith('#') }
             .withIndex()
@@ -577,9 +560,8 @@ class RELATIONAL {
         return resource(outputDir, name, content)
     }
 
-    static String threeLevelCategoricalCovariates(Object projectDir, Object outputDir) {
-        def source = new File("${FIXTURES.base(projectDir)}results/fixtures/pheno_cov/example.catcovar")
-        def rows = source.readLines().drop(1).findAll { line -> line.trim() }.withIndex().collect { line, index ->
+    static String threeLevelCategoricalCovariates(Object outputDir) {
+        def rows = fixtureLines('pheno_cov/example.catcovar').drop(1).findAll { line -> line.trim() }.withIndex().collect { line, index ->
             def ids = line.tokenize().take(2)
             return (ids + ['A', 'B', 'C'][index % 3]).join('\t')
         }
@@ -589,9 +571,8 @@ class RELATIONAL {
     // A copy of a shipped covariate fixture with one cell of `column` blanked out on the first sample, for the
     // ingress rule that refuses an incomplete covariate file to a method which would read the gap as a value.
     // Returns the resource path and the identity of the sample whose cell was removed.
-    static Map covariatesWithMissingCell(Object projectDir, Object outputDir, String name, String fixtureName, String column) {
-        def fixture = "${FIXTURES.base(projectDir)}results/fixtures/pheno_cov/${fixtureName}"
-        def lines = new File(fixture).readLines()
+    static Map covariatesWithMissingCell(Object outputDir, String name, String fixtureName, String column) {
+        def lines = fixtureLines("pheno_cov/${fixtureName}")
         def header = lines.first().split('\t', -1).toList()
         def index = header.indexOf(column)
         if (index < 2) {
@@ -610,9 +591,8 @@ class RELATIONAL {
     // A copy of a shipped phenotype fixture with one named sample's trait blanked out, for the rule that
     // exempts an unphenotyped sample from covariate completeness: its covariates are never read by any
     // estimator, so a gap in them is not a defect. Returns the resource path.
-    static String phenotypeWithoutSample(Object projectDir, Object outputDir, String name, String fixtureName, String column, String fid, String iid) {
-        def fixture = "${FIXTURES.base(projectDir)}results/fixtures/pheno_cov/${fixtureName}"
-        def lines = new File(fixture).readLines()
+    static String phenotypeWithoutSample(Object outputDir, String name, String fixtureName, String column, String fid, String iid) {
+        def lines = fixtureLines("pheno_cov/${fixtureName}")
         def header = lines.first().split('\t', -1).toList()
         def index = header.indexOf(column)
         if (index < 2) {
@@ -640,14 +620,14 @@ class RELATIONAL {
         return resource(outputDir, name, lines.join('\n') + '\n')
     }
 
-    // A byte-for-byte copy of a fixture file under a new name. `resource` writes text, which corrupts a
-    // binary member such as a `.pgen`, so a test that needs a renamed-but-identical bundle uses this.
-    static String copyResource(Object outputDir, String name, Object source) {
+    // A byte-for-byte local copy of a published fixture under a new name. `resource` writes text, which
+    // corrupts a binary member such as a `.pgen`, so a test that needs a renamed-but-identical bundle uses this.
+    static String copyResource(Object outputDir, String name, String fixturePath) {
         def directory = new File(new File(outputDir.toString()).parentFile, 'resources')
         directory.mkdirs()
         def target = new File(directory, name)
         target.parentFile.mkdirs()
-        target.bytes = new File(source.toString()).bytes
+        target.bytes = new URL(fixture(fixturePath)).bytes
         return target.absolutePath
     }
 
@@ -688,25 +668,7 @@ class RELATIONAL {
         return manifest.absolutePath
     }
 
-    private static String materialise(
-        Object projectDir,
-        Object outputDir,
-        String name,
-        String role,
-        List<String> header,
-        List<Map> sourceRows,
-        List<String> fileColumns
-    ) {
-        def rows = sourceRows.collect { row -> new LinkedHashMap(row) }
-        def fixtureBase = FIXTURES.base(projectDir)
-        rows.each { row ->
-            fileColumns.each { column ->
-                if (row[column]) {
-                    row[column] = row[column].toString().replace(FIXTURES.UPSTREAM, fixtureBase)
-                }
-            }
-        }
-
+    private static String materialise(Object outputDir, String name, String role, List<String> header, List<Map> rows) {
         def directory = new File(new File(outputDir.toString()).parentFile, "manifests/${name}")
         directory.mkdirs()
         def manifest = new File(directory, "${role}.csv")

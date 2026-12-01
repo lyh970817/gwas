@@ -9,9 +9,9 @@ nextflow_pipeline {
     tag "gcta"
     tag "gcta_bivariate_reml"
 
-    def pairInputs = { projectDir, outputDir, name ->
-        def analyses = RELATIONAL.analyses(projectDir, outputDir, name, { rows ->
-            def binary = RELATIONAL.analysis(projectDir, 'example_pgen_bt')
+    def pairInputs = { outputDir, name ->
+        def analyses = RELATIONAL.analyses(outputDir, name, { rows ->
+            def binary = RELATIONAL.analysis('example_pgen_bt')
             binary.population_prevalence = 0.1
             rows << binary
             rows.each { row ->
@@ -20,9 +20,9 @@ nextflow_pipeline {
             }
         })
         return [
-            cohort: RELATIONAL.cohorts(projectDir, outputDir, name),
+            cohort: RELATIONAL.cohorts(outputDir, name),
             analyses: analyses,
-            relationships: RELATIONAL.relationships(projectDir, outputDir, name),
+            relationships: RELATIONAL.relationships(outputDir, name),
         ]
     }
 
@@ -38,7 +38,7 @@ nextflow_pipeline {
 
     test("mixed quantitative-binary pair publishes native outputs") {
         when {
-            def inputs = pairInputs(projectDir, outputDir, 'gcta_bivariate_primary')
+            def inputs = pairInputs(outputDir, 'gcta_bivariate_primary')
             params {
                 outdir = "$outputDir"
                 cohort_manifest = inputs.cohort
@@ -92,9 +92,9 @@ nextflow_pipeline {
         when {
             params {
                 outdir = "$outputDir"
-                cohort_manifest = RELATIONAL.cohorts(projectDir, outputDir, 'gcta_bivariate_coexistence')
-                input = RELATIONAL.analyses(projectDir, outputDir, 'gcta_bivariate_coexistence', { rows ->
-                    def binary = RELATIONAL.analysis(projectDir, 'example_pgen_bt')
+                cohort_manifest = RELATIONAL.cohorts(outputDir, 'gcta_bivariate_coexistence')
+                input = RELATIONAL.analyses(outputDir, 'gcta_bivariate_coexistence', { rows ->
+                    def binary = RELATIONAL.analysis('example_pgen_bt')
                     binary.population_prevalence = 0.1
                     rows << binary
                     rows.each { row ->
@@ -102,7 +102,7 @@ nextflow_pipeline {
                         row.heritability_methods = 'gcta_greml'
                     }
                 })
-                relationship_manifest = RELATIONAL.relationships(projectDir, outputDir, 'gcta_bivariate_coexistence')
+                relationship_manifest = RELATIONAL.relationships(outputDir, 'gcta_bivariate_coexistence')
                 gcta_grm_parts = 1
             }
         }
@@ -126,7 +126,7 @@ nextflow_pipeline {
 
     test("a pair request with a relatedness cutoff fits on the unrelated child of the shared dense matrix") {
         when {
-            def inputs = pairInputs(projectDir, outputDir, 'gcta_bivariate_grm_cutoff')
+            def inputs = pairInputs(outputDir, 'gcta_bivariate_grm_cutoff')
             params {
                 outdir = "$outputDir"
                 cohort_manifest = inputs.cohort
@@ -178,11 +178,11 @@ nextflow_pipeline {
         when {
             params {
                 outdir = "$outputDir"
-                cohort_manifest = RELATIONAL.cohorts(projectDir, outputDir, 'invalid_pair_cohort', { rows ->
+                cohort_manifest = RELATIONAL.cohorts(outputDir, 'invalid_pair_cohort', { rows ->
                     rows << RELATIONAL.cohort('example_bfile')
                 })
-                input = RELATIONAL.analyses(projectDir, outputDir, 'invalid_pair_cohort', { rows ->
-                    def right = RELATIONAL.analysis(projectDir, 'example_pgen_bt')
+                input = RELATIONAL.analyses(outputDir, 'invalid_pair_cohort', { rows ->
+                    def right = RELATIONAL.analysis('example_pgen_bt')
                     right.analysis_id = 'example_bfile_bt'
                     right.cohort_id = 'example_bfile'
                     rows << right
@@ -191,7 +191,7 @@ nextflow_pipeline {
                         row.heritability_methods = ''
                     }
                 })
-                relationship_manifest = RELATIONAL.relationships(projectDir, outputDir, 'invalid_pair_cohort', { rows ->
+                relationship_manifest = RELATIONAL.relationships(outputDir, 'invalid_pair_cohort', { rows ->
                     rows[0].right_analysis_id = 'example_bfile_bt'
                 })
             }

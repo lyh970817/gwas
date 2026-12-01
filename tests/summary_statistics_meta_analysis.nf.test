@@ -35,7 +35,7 @@ nextflow_pipeline {
                 outdir = "$outputDir"
                 cohort_manifest = null
                 input = null
-                summary_statistics_manifest = RELATIONAL.summaryStatistics(projectDir, outputDir, 'meta_external') { rows ->
+                summary_statistics_manifest = RELATIONAL.summaryStatistics(outputDir, 'meta_external') { rows ->
                     rows.clear()
                     rows << metaRow('meta_external', ['second', 'first'], ['fixed', 'random'])
                     rows << external(outputDir, 'first', 0.01)
@@ -69,11 +69,11 @@ nextflow_pipeline {
         when {
             params {
                 outdir = "$outputDir"
-                cohort_manifest = RELATIONAL.cohorts(projectDir, outputDir, 'meta_internal')
-                input = RELATIONAL.analyses(projectDir, outputDir, 'meta_internal') { rows ->
+                cohort_manifest = RELATIONAL.cohorts(outputDir, 'meta_internal')
+                input = RELATIONAL.analyses(outputDir, 'meta_internal') { rows ->
                     rows.clear()
                     ['first_analysis', 'second_analysis'].each { id ->
-                        def row = RELATIONAL.analysis(projectDir, 'example_pgen_qt')
+                        def row = RELATIONAL.analysis('example_pgen_qt')
                         row.analysis_id = id
                         row.trait_id = 'meta_trait'
                         row.association_methods = 'gcta_fastgwa'
@@ -81,7 +81,7 @@ nextflow_pipeline {
                         rows << row
                     }
                 }
-                summary_statistics_manifest = RELATIONAL.summaryStatistics(projectDir, outputDir, 'meta_internal') { rows ->
+                summary_statistics_manifest = RELATIONAL.summaryStatistics(outputDir, 'meta_internal') { rows ->
                     rows.clear()
                     rows << RELATIONAL.internalSummary('first_analysis', 'gcta_fastgwa')
                     rows << RELATIONAL.internalSummary('second_analysis', 'gcta_fastgwa')
@@ -90,7 +90,7 @@ nextflow_pipeline {
                     comparator.trait_id = 'other_trait'
                     rows << comparator
                 }
-                relationship_manifest = RELATIONAL.summaryRelationships(projectDir, outputDir, 'meta_internal') { rows ->
+                relationship_manifest = RELATIONAL.summaryRelationships(outputDir, 'meta_internal') { rows ->
                     rows[0].relationship_id = 'derived_pair'
                     rows[0].left_summary_statistics_id = 'meta_internal'
                     rows[0].right_summary_statistics_id = 'comparator'
@@ -134,16 +134,16 @@ nextflow_pipeline {
         when {
             params {
                 outdir = "$outputDir"
-                cohort_manifest = RELATIONAL.cohorts(projectDir, outputDir, 'meta_mixed')
-                input = RELATIONAL.analyses(projectDir, outputDir, 'meta_mixed') { rows ->
+                cohort_manifest = RELATIONAL.cohorts(outputDir, 'meta_mixed')
+                input = RELATIONAL.analyses(outputDir, 'meta_mixed') { rows ->
                     rows.clear()
-                    def row = RELATIONAL.analysis(projectDir, 'example_pgen_qt')
+                    def row = RELATIONAL.analysis('example_pgen_qt')
                     row.trait_id = 'meta_trait'
                     row.association_methods = 'gcta_fastgwa'
                     row.heritability_methods = ''
                     rows << row
                 }
-                summary_statistics_manifest = RELATIONAL.summaryStatistics(projectDir, outputDir, 'meta_mixed') { rows ->
+                summary_statistics_manifest = RELATIONAL.summaryStatistics(outputDir, 'meta_mixed') { rows ->
                     rows.clear()
                     rows << RELATIONAL.internalSummary('example_pgen_qt', 'gcta_fastgwa')
                     rows << external(outputDir, 'external_afr', 0.02, 'AFR')

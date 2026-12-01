@@ -6,9 +6,9 @@ nextflow_pipeline {
     tag "summary_statistics"
     tag "ldsc"
 
-    def inputs = { projectDir, outputDir, name ->
+    def inputs = { outputDir, name ->
         def resources = RELATIONAL.ldscResources(outputDir, name)
-        def summaries = RELATIONAL.summaryStatistics(projectDir, outputDir, name, { rows ->
+        def summaries = RELATIONAL.summaryStatistics(outputDir, name, { rows ->
             rows[0].source = resources.quantitative
             rows[0].heritability_methods = 'ldsc_h2'
             def binary = RELATIONAL.summary(outputDir, 'external_bt')
@@ -16,7 +16,7 @@ nextflow_pipeline {
             binary.heritability_methods = 'ldsc_h2'
             rows << binary
         })
-        def relationships = RELATIONAL.summaryRelationships(projectDir, outputDir, name, { rows ->
+        def relationships = RELATIONAL.summaryRelationships(outputDir, name, { rows ->
             rows[0].relationship_methods = 'ldsc_rg'
         })
         def options = RELATIONAL.methodOptions(outputDir, name, [
@@ -48,7 +48,7 @@ nextflow_pipeline {
 
     test("run H2 and RG with shared content-addressed munging") {
         when {
-            def manifests = inputs(projectDir, outputDir, 'ldsc_real')
+            def manifests = inputs(outputDir, 'ldsc_real')
             params {
                 outdir = "$outputDir"
                 cohort_manifest = null
@@ -96,7 +96,7 @@ nextflow_pipeline {
 
     test("reject request-owned prevalence flags before task submission") {
         when {
-            def manifests = inputs(projectDir, outputDir, 'ldsc_firewall')
+            def manifests = inputs(outputDir, 'ldsc_firewall')
             params {
                 outdir = "$outputDir"
                 cohort_manifest = null

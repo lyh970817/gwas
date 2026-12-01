@@ -12,18 +12,18 @@ nextflow_pipeline {
         when {
             params {
                 outdir = "$outputDir"
-                cohort_manifest = RELATIONAL.cohorts(projectDir, outputDir, 'ldak_heritability_routes')
-                input = RELATIONAL.analyses(projectDir, outputDir, 'ldak_heritability_routes', { rows ->
+                cohort_manifest = RELATIONAL.cohorts(outputDir, 'ldak_heritability_routes')
+                input = RELATIONAL.analyses(outputDir, 'ldak_heritability_routes', { rows ->
                     rows[0].association_methods = ''
                     rows[0].heritability_methods = 'ldak_reml,ldak_he'
 
-                    def binaryWithoutPrevalence = RELATIONAL.analysis(projectDir, 'example_pgen_bt')
+                    def binaryWithoutPrevalence = RELATIONAL.analysis('example_pgen_bt')
                     binaryWithoutPrevalence.analysis_id = 'binary_without_prevalence'
                     binaryWithoutPrevalence.association_methods = ''
                     binaryWithoutPrevalence.heritability_methods = 'ldak_reml,ldak_he'
                     rows << binaryWithoutPrevalence
 
-                    def binaryAllEstimators = RELATIONAL.analysis(projectDir, 'example_pgen_bt')
+                    def binaryAllEstimators = RELATIONAL.analysis('example_pgen_bt')
                     binaryAllEstimators.analysis_id = 'binary_all_estimators'
                     binaryAllEstimators.association_methods = ''
                     binaryAllEstimators.heritability_methods = 'ldak_reml,ldak_he,ldak_pcgc'
@@ -73,8 +73,8 @@ nextflow_pipeline {
         when {
             params {
                 outdir = "$outputDir"
-                cohort_manifest = RELATIONAL.cohorts(projectDir, outputDir, 'ldak_filter_identity')
-                input = RELATIONAL.analyses(projectDir, outputDir, 'ldak_filter_identity', { rows ->
+                cohort_manifest = RELATIONAL.cohorts(outputDir, 'ldak_filter_identity')
+                input = RELATIONAL.analyses(outputDir, 'ldak_filter_identity', { rows ->
                     ['shared_matrix', 'filtered_matrix'].each { analysisId ->
                         def analysis = new LinkedHashMap(rows[0])
                         analysis.analysis_id = analysisId
@@ -117,8 +117,8 @@ nextflow_pipeline {
         when {
             params {
                 outdir = "$outputDir"
-                cohort_manifest = RELATIONAL.cohorts(projectDir, outputDir, 'ldak_matrix_identity')
-                input = RELATIONAL.analyses(projectDir, outputDir, 'ldak_matrix_identity', { rows ->
+                cohort_manifest = RELATIONAL.cohorts(outputDir, 'ldak_matrix_identity')
+                input = RELATIONAL.analyses(outputDir, 'ldak_matrix_identity', { rows ->
                     ['equivalent_default', 'custom_model', 'custom_power', 'weights_a', 'weights_b', 'weights_changed'].each { analysisId ->
                         def analysis = new LinkedHashMap(rows[0])
                         analysis.analysis_id = analysisId
