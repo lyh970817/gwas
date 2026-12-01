@@ -1,10 +1,7 @@
-// Linked-manifest builders for pipeline-level tests.
-//
-// Fixture cells name the published nf-core/test-datasets `gwas` branch, exactly as the published manifests do.
+// Builds cohort and analysis manifests for tests from the published nf-core/test-datasets `gwas` fixtures.
 class RELATIONAL {
 
-    // The same location `params.pipelines_testdata_base_path` names in tests/nextflow.config. nf-test does not
-    // expose config params to Groovy test code, so the manifests written here carry the URL literally.
+    // Config params are not visible to Groovy test code, so the fixture location is spelled out here.
     static final String TESTDATA = 'https://raw.githubusercontent.com/nf-core/test-datasets/gwas/results/fixtures/'
 
     static String cohorts(Object outputDir, String name, Closure mutate = null) {
@@ -133,8 +130,7 @@ class RELATIONAL {
         return new LinkedHashMap(analyses[analysisId])
     }
 
-    // A byte-for-byte local copy of a published fixture under a new name. `resource` writes text, which corrupts
-    // a binary member such as a `.pgen`, so a test that needs a renamed-but-identical bundle uses this.
+    // A byte-for-byte local copy of a published fixture under a new name.
     static String copyResource(Object outputDir, String name, String url) {
         def directory = new File(new File(outputDir.toString()).parentFile, 'resources')
         directory.mkdirs()

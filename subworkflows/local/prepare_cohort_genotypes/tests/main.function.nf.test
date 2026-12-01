@@ -20,7 +20,7 @@ nextflow_function {
         then {
             assertAll(
                 { assert !function.success },
-                { assert VALIDATION.console(function).contains("cohort 'cohort_bad_digest'") },
+                { assert (function.stdout + function.stderr).join('\n').contains("cohort 'cohort_bad_digest'") },
             )
         }
     }

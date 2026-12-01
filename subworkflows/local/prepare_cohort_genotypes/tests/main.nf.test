@@ -7,10 +7,6 @@ nextflow_workflow {
     tag "subworkflows_local"
     tag "genotypes"
 
-    // The pipeline-level suite can see that a cohort was prepared once because preparation appears in
-    // the execution trace. This focused test verifies the records at the seam: one per distinct cohort,
-    // naming the representation the cohort was supplied in.
-
     test("every distinct cohort is recorded once in its supplied representation") {
 
         when {
@@ -36,7 +32,7 @@ nextflow_workflow {
                 // The cohort side is a reduction of the request set: two distinct cohorts, two records.
                 { assert workflow.out.cohort_views.size() == 2 },
                 { assert views.keySet().sort() == ['cohort_plink1', 'cohort_plink2'] },
-                { assert TRACE.count(workflow, 'PREPARE_GENOTYPE_SOURCE') == 2 },
+                { assert workflow.trace.succeeded().size() == 2 },
                 // Representation is recorded as supplied, members in manifest-group order.
                 { assert views['cohort_plink1'].source.format == 'plink1' },
                 { assert views['cohort_plink2'].source.format == 'plink2' },
@@ -66,8 +62,8 @@ nextflow_workflow {
             def views = workflow.out.cohort_views.collectEntries { cohort_meta, view -> [(cohort_meta.id): view] }
             assertAll(
                 { assert workflow.success },
-                // The pipeline never opens the files of a cohort that declares its identity.
-                { assert TRACE.count(workflow, 'PREPARE_GENOTYPE_SOURCE') == 0 },
+                // The files of a cohort that declares its identity are never digested.
+                { assert workflow.trace.tasks().isEmpty() },
                 { assert views['cohort_plink1'].source.identity == [mode: 'declared', value: '52d1d326413775cd'] },
                 { assert views['cohort_plink2'].source.identity == [mode: 'declared', value: '52d1d326413775cd52d1d326413775cd'] },
                 { assert views.every { _cohort_id, view -> view.source.members == null } },

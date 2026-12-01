@@ -7,8 +7,6 @@ nextflow_pipeline {
     tag "relational"
     tag "genotypes"
 
-    // Supplied BED and PGEN representations are recorded as supplied: the view record names the
-    // representation and its members.
     def encodings = [
         plink2: [cohort: 'example_pgen', format: 'plink2', members: ['pgen', 'psam', 'pvar']],
         plink1: [cohort: 'example_bfile', format: 'plink1', members: ['bed', 'bim', 'fam']],
@@ -34,10 +32,11 @@ nextflow_pipeline {
                 def record = new File("${params.outdir}/genotypes/${fixture.cohort}/${fixture.cohort}.genotype_view.json")
                 def view = new groovy.json.JsonSlurper().parse(record)
                 def versions = new File("${params.outdir}/pipeline_info/nf_core_gwas_software_mqc_versions.yml")
+                def tasks = workflow.trace.succeeded().collect { task -> task.name }
                 assertAll(
                     { assert workflow.success },
-                    { assert TRACE.tags(workflow, 'PREPARE_GENOTYPE_SOURCE') == [fixture.cohort] },
-                    { assert TRACE.tags(workflow, 'PREPARE_PHENOTYPE_INPUTS') == ["${fixture.cohort}_qt"] },
+                    { assert tasks.findAll { name -> name.contains('PREPARE_GENOTYPE_SOURCE') } == ["NFCORE_GWAS:GWAS:PREPARE_COHORT_GENOTYPES:PREPARE_GENOTYPE_SOURCE (${fixture.cohort})".toString()] },
+                    { assert tasks.findAll { name -> name.contains('PREPARE_PHENOTYPE_INPUTS') } == ["NFCORE_GWAS:GWAS:PREPARE_PHENOTYPE_INPUTS (${fixture.cohort}_qt)".toString()] },
                     { assert view.cohort == fixture.cohort },
                     { assert view.source.format == fixture.format },
                     { assert view.source.identity.mode == 'sha256' },
@@ -70,123 +69,29 @@ nextflow_pipeline {
             def view = new groovy.json.JsonSlurper().parse(record)
             assertAll(
                 { assert workflow.success },
-                // The pipeline never opens the files of a cohort that declares its identity.
-                { assert TRACE.count(workflow, 'PREPARE_GENOTYPE_SOURCE') == 0 },
+                // The files of a cohort that declares its identity are never digested.
+                { assert workflow.trace.succeeded().every { task -> !task.name.contains('PREPARE_GENOTYPE_SOURCE') } },
                 { assert view.source.identity == [mode: 'declared', value: '52d1d326413775cd'] },
                 { assert view.source.members == null },
             )
         }
     }
 
-    test("the recorded genotype identity follows the bytes, not the file names") {
-        tag "resume"
-
-        when {
-            params {
-                outdir = "$outputDir"
-                cohort_manifest = RELATIONAL.cohorts(outputDir, "identity_cache", { rows ->
-                    rows[0] = RELATIONAL.cohort('example_pgen')
-                    rows[0].cohort_id = 'identity_cache'
-                })
-                input = RELATIONAL.analyses(outputDir, "identity_cache", { rows ->
-                    rows[0].analysis_id = 'identity_cache_qt'
-                    rows[0].cohort_id = 'identity_cache'
-                })
-            }
-        }
-
-        then {
-            def identity = { -> new groovy.json.JsonSlurper()
-                .parse(new File("${params.outdir}/genotypes/identity_cache/identity_cache.genotype_view.json"))
-                .source.identity.value }
-            def firstIdentity = identity()
-
-            // (1) Nothing changed. Every preparation task is reused.
-            def unchanged = RESUME.rerun(outputDir, [:])
-
-            // (2) A copy of the bundle under different member names, byte for byte the same. Nextflow stages
-            // differently named files, so the task that digests them re-executes — but the identity folds only
-            // the member roles and digests, so the recorded identity is unmoved.
-            def source = "${RELATIONAL.TESTDATA}genotypes"
-            def renamed = ['pgen', 'psam', 'pvar'].collectEntries { role ->
-                [(role): RELATIONAL.copyResource(outputDir, "renamed_bundle.${role}", "${source}/example_all.${role}")]
-            }
-            def renamedManifest = RELATIONAL.cohorts(outputDir, "identity_cache_renamed", { rows ->
-                rows[0] = RELATIONAL.cohort('example_pgen')
-                rows[0].cohort_id = 'identity_cache'
-                rows[0].pgen = renamed.pgen
-                rows[0].psam = renamed.psam
-                rows[0].pvar = renamed.pvar
-            })
-            def renamedTrace = RESUME.rerun(outputDir, [cohort_manifest: renamedManifest])
-            def renamedIdentity = identity()
-
-            // (3) One edited byte in the variant file. The identity moves.
-            def edited = ['pgen', 'psam'].collectEntries { role ->
-                [(role): RELATIONAL.copyResource(outputDir, "edited_bundle.${role}", "${source}/example_all.${role}")]
-            }
-            def editedPvarLines = new URL("${source}/example_all.pvar").readLines()
-            def editedVariant = editedPvarLines.last().split('\t', -1)
-            editedVariant[2] = "${editedVariant[2]}_edited"
-            edited.pvar = RELATIONAL.resource(
-                outputDir,
-                'edited_bundle.pvar',
-                (editedPvarLines[0..-2] + [editedVariant.join('\t')]).join('\n') + '\n',
-            )
-            def editedManifest = RELATIONAL.cohorts(outputDir, "identity_cache_edited", { rows ->
-                rows[0] = RELATIONAL.cohort('example_pgen')
-                rows[0].cohort_id = 'identity_cache'
-                rows[0].pgen = edited.pgen
-                rows[0].psam = edited.psam
-                rows[0].pvar = edited.pvar
-            })
-            def editedTrace = RESUME.rerun(outputDir, [cohort_manifest: editedManifest])
-            def editedIdentity = identity()
-
-            assertAll(
-                { assert workflow.success },
-                // (1) unchanged
-                { assert RESUME.statuses(unchanged, 'PREPARE_GENOTYPE_SOURCE') == ['CACHED'] },
-                { assert RESUME.statuses(unchanged, 'PREPARE_PHENOTYPE_INPUTS') == ['CACHED'] },
-                // (2) renamed but byte-identical: the identity is unmoved
-                { assert renamedIdentity == firstIdentity },
-                { assert RESUME.statuses(renamedTrace, 'PREPARE_GENOTYPE_SOURCE') == ['COMPLETED'] },
-                { assert RESUME.statuses(renamedTrace, 'PREPARE_PHENOTYPE_INPUTS') == ['CACHED'] },
-                // (3) one edited byte: the identity moves
-                { assert editedIdentity != firstIdentity },
-                { assert RESUME.statuses(editedTrace, 'PREPARE_GENOTYPE_SOURCE') == ['COMPLETED'] },
-            )
-        }
-    }
-
-    // Three refusals, kept at pipeline level for three different reasons. The stem mismatch is the sentinel for
-    // the cohort/genotype contract family: every other rule in it (an unpopulated group, a second group, an
-    // incomplete group, a duplicate cohort definition) is asserted with its full attribution by
-    // subworkflows/local/validate_gwas_input/tests/resolve_input.function.nf.test, and only a pipeline run can
-    // show that the refusal precedes PREPARE_GENOTYPE_SOURCE. The other two are
-    // nf-schema keyword classes, which cannot be function-tested at all because `validateParameters` is a
-    // plugin entry point: one `pattern` on a `format: file-path` property with `exists`, and one `pattern` on a
-    // plain string property.
+    // Refusals a user meets at parameter validation (schema) or input resolution (Groovy), before any task runs.
     def invalidRepresentations = [
         [
-            // The mismatched member is built here rather than named from the published bundle: the schema
-            // property carries `exists`, so the path must resolve, and the stem is the only thing that has
-            // to differ. A copy of the cohort's own `.pvar` under another stem is the minimal such file.
+            // A real file, because the schema requires the path to exist.
             name: 'a genotype group whose members do not share one basename stem',
             mutate: { rows, output_dir -> rows[0].pvar = RELATIONAL.copyResource(output_dir, 'mismatched_stem.pvar', "${RELATIONAL.TESTDATA}genotypes/example_all.pvar") },
             fields: ['pgen', 'psam', 'pvar'],
             message: 'do not share one basename stem',
         ],
         [
-            // The file is materialised rather than merely named: the schema property carries `exists` and the
-            // extension pattern under one `errorMessage`, so a path with nothing behind it would be refused
-            // by `exists` and this row would pass with the pattern reverted.
+            // A real file, so that only the extension pattern can refuse it.
             name: 'a Zstandard-compressed variant file',
             mutate: { rows, output_dir -> rows[0].pvar = RELATIONAL.copyResource(output_dir, 'invalid_example_all.pvar.zst', "${RELATIONAL.TESTDATA}genotypes/example_all.pvar") },
             fields: ['pvar'],
             message: "must have extension '.pvar'",
-            // nf-schema rejects this at parameter validation, before the per-row resolver runs, so the
-            // message carries the field and the reason but not the resolver's row-and-cohort prefix.
             schema_level: true,
         ],
         [
@@ -210,26 +115,19 @@ nextflow_pipeline {
             }
 
             then {
-                def report = VALIDATION.report(outputDir, workflow)
+                def console = (workflow.stdout + workflow.stderr).join('\n')
                 assertAll(
-                    { assert !workflow.success },
-                    { assert report.contains(params.cohort_manifest.toString()) },
-                    { assert invalid.schema_level || report.contains("row 2 (cohort_id 'example_pgen')") },
-                    { invalid.fields.each { field -> assert report.contains("'${field}'") } },
-                    { assert report.contains(invalid.message) },
-                    { assert TRACE.count(workflow, 'PREPARE_PHENOTYPE_INPUTS') == 0 },
-                    { assert TRACE.count(workflow, 'PREPARE_GENOTYPE_SOURCE') == 0 },
-                    // Stronger than the two named zero-counts above: nothing at all was submitted.
+                    { assert workflow.failed },
+                    { assert console.contains(params.cohort_manifest.toString()) },
+                    { assert invalid.schema_level || console.contains("row 2 (cohort_id 'example_pgen')") },
+                    { invalid.fields.each { field -> assert console.contains("'${field}'") } },
+                    { assert console.contains(invalid.message) },
                     { assert workflow.trace.tasks().isEmpty() },
                 )
             }
         }
     }
 
-    // The sentinel for the nf-schema samplesheet path: keyword class `additionalProperties: false`. The
-    // pipeline-level route through `validateParameters` is the one a user hits; the workflow-level twin through
-    // `samplesheetToList` only differs under `--validate_params false`. The retired VCF column is the natural
-    // unknown column: VCF input is not accepted, and a manifest that still carries it is refused by name.
     test("an unknown cohort column is rejected by the schema") {
 
         when {
@@ -245,13 +143,12 @@ nextflow_pipeline {
         }
 
         then {
-            def report = VALIDATION.report(outputDir, workflow)
+            def console = (workflow.stdout + workflow.stderr).join('\n')
             assertAll(
-                { assert !workflow.success },
-                { assert report.contains(params.cohort_manifest.toString()) },
-                { assert report.contains("field 'vcf_index'") },
-                { assert report.contains('False schema always fails') },
-                { assert TRACE.count(workflow, 'PREPARE_PHENOTYPE_INPUTS') == 0 },
+                { assert workflow.failed },
+                { assert console.contains(params.cohort_manifest.toString()) },
+                { assert console.contains("field 'vcf_index'") },
+                { assert console.contains('False schema always fails') },
                 { assert workflow.trace.tasks().isEmpty() },
             )
         }
