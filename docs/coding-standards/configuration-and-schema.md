@@ -230,8 +230,8 @@ arm64, emulate_amd64, singularity, podman, shifter, charliecloud, apptainer, wav
 
 ### Pipeline relational-input contract
 
-- **[MUST]** A run supplies either the linked `cohort_manifest` plus `analysis_manifest` family, a
-  `summary_statistics_manifest`, or both. `cohort_manifest` and `analysis_manifest` are an inseparable pair.
+- **[MUST]** A run supplies either the linked `input` (the analysis manifest) plus `cohort_manifest` family, a
+  `summary_statistics_manifest`, or both. `input` and `cohort_manifest` are an inseparable pair.
   `relationship_manifest`, `reference_catalog`, and `method_options` are optional at the parameter layer and
   become necessary only when selected requests need them. Enforce these relationships in the linked-manifest
   validation pass so summary-only runs remain valid.

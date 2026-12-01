@@ -35,7 +35,7 @@ not design.
 - **[MUST]** Spell it "Contributions and Support", not "Contributions & Support". _(2/3)_
 - **[MUST]** The Usage section contains all four ingredients: a `> [!NOTE]` pointing at the nf-co.re setup
   docs, fenced cohort- and analysis-manifest CSV examples, a fenced `bash` run command using
-  `--cohort_manifest` / `--analysis_manifest` / `--outdir` / `-profile`, and a `> [!WARNING]` about not
+  `--input` (the analysis manifest) / `--cohort_manifest` / `--outdir` / `-profile`, and a `> [!WARNING]` about not
   using `-c` to set parameters. Preserve the nf-core boilerplate wording verbatim.
 - **[MUST]** The Citations section ends with the nf-core framework citation (Ewels et al., Nat Biotechnol
   2020, doi:10.1038/s41587-020-0439-x) and a pointer to `CITATIONS.md`. _(all three)_
