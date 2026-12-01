@@ -19,22 +19,17 @@ nextflow_workflow {
             trait_type: 'quantitative',
             build: 'GRCh38',
             ancestry: 'EUR',
-            association_methods: [],
-            heritability_methods: [],
         ]
         input[0] = channel.value(file('${tests}/nf_core_gwas_software_mqc_versions.yml', checkIfExists: true))
         input[1] = channel.value([analysis])
-        input[2] = channel.value([
-            [domain: 'analysis', meta: analysis],
-        ])
-        input[3] = ['Input/output options': [outdir: 'results']]
-        input[4] = ${overrides.multiqc_config}
-        input[5] = ${overrides.multiqc_logo}
-        input[6] = ${overrides.multiqc_methods_description}
-        input[7] = file('${project_dir}/assets/multiqc_analysis_plan.yml', checkIfExists: true)
-        input[8] = file('${project_dir}/assets/multiqc_config.yml', checkIfExists: true)
-        input[9] = file('${project_dir}/assets/nf-core-gwas_logo_light.png', checkIfExists: true)
-        input[10] = file('${project_dir}/assets/methods_description_template.yml', checkIfExists: true)
+        input[2] = ['Input/output options': [outdir: 'results']]
+        input[3] = ${overrides.multiqc_config}
+        input[4] = ${overrides.multiqc_logo}
+        input[5] = ${overrides.multiqc_methods_description}
+        input[6] = file('${project_dir}/assets/multiqc_analysis_plan.yml', checkIfExists: true)
+        input[7] = file('${project_dir}/assets/multiqc_config.yml', checkIfExists: true)
+        input[8] = file('${project_dir}/assets/nf-core-gwas_logo_light.png', checkIfExists: true)
+        input[9] = file('${project_dir}/assets/methods_description_template.yml', checkIfExists: true)
         """
     }
 
@@ -90,15 +85,15 @@ nextflow_workflow {
                 { assert new File("${params.outdir}/multiqc/multiqc_report.html").isFile() },
                 // Each assembled section is present exactly once, in the configured order.
                 { assert sections(params.outdir) == RENDERED_SECTIONS },
-                { assert analysis_plan.readLines()[0] == 'Sample\tcohort\ttrait\ttrait_type\tgenome_build\tancestry\tassociation_methods\theritability_methods' },
+                { assert analysis_plan.readLines()[0] == 'Sample\tcohort\ttrait\ttrait_type\tgenome_build\tancestry' },
                 { assert analysis_plan.readLines().findAll { line -> line.startsWith('example_pgen_qt\t') }.size() == 1 },
-                { assert software_versions.readLines().findAll { line -> line.startsWith('PLINK2_MAKEBED\t') }.size() == 1 },
+                { assert software_versions.readLines().findAll { line -> line.startsWith('PREPARE_GENOTYPE_SOURCE\t') }.size() == 1 },
                 // The pipeline defaults were selected for all three overridable assets.
                 { assert report_data.config_report_comment.contains('analysis pipeline') },
                 { assert report_data.report_multiqc_command.contains('custom_logo: "nf-core-gwas_logo_light.png"') },
                 { assert report.text.contains('nf-core collection of workflows') },
                 { assert report.text.contains('10.1093/bioinformatics/btw354') },
-                { assert analysis_plan.readLines().find { line -> line.startsWith('example_pgen_qt\t') }.endsWith('\t-\t-') },
+                { assert analysis_plan.readLines().find { line -> line.startsWith('example_pgen_qt\t') } == 'example_pgen_qt\texample_pgen\tQT\tquantitative\tGRCh38\tEUR' },
                 { assert !report.text.contains('ROUTE_GWAS_REPORTING custom') },
             )
         }

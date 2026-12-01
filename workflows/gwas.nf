@@ -10,9 +10,6 @@ include { PREPARE_PHENOTYPE_INPUTS        } from '../modules/local/prepare_pheno
 include { PREPARE_COHORT_GENOTYPES        } from '../subworkflows/local/prepare_cohort_genotypes'
 include { ROUTE_GWAS_REPORTING            } from '../subworkflows/local/route_gwas_reporting'
 
-// FUNCTION: Local to the pipeline
-include { getMethodTokensWithCapabilities } from '../subworkflows/local/validate_gwas_input/method_registry'
-
 // SUBWORKFLOW: Consisting entirely of nf-core/modules
 include { softwareVersionsToYAML          } from '../subworkflows/nf-core/utils_nfcore_pipeline'
 
@@ -35,18 +32,14 @@ workflow GWAS {
 
     main:
 
-    // This is the pipeline spine and owns exactly six things: the public `take:` contract above, run-level
-    // analysis and method metadata, the genotype consumers and their single per-cohort preparation, phenotype
-    // preparation, run-wide version collection and collation, the reporting call, and the public `emit:`
-    // block below. Analysis routes attach to the prepared seams; each one is a pipeline-owned subworkflow
-    // that receives every configuration value and resource explicitly through its own `take:`, reads neither
-    // `params`, `workflow` nor `projectDir`, and owns no shared resource, validation contract or public
-    // emission.
+    // This is the pipeline spine: the public `take:` contract above, run-level analysis metadata, the single
+    // per-cohort genotype preparation, phenotype preparation, run-wide version collection and collation, the
+    // reporting call, and the public `emit:` block below.
     //
     //   ch_analyses
     //        |
     //        v
-    //   PREPARE_COHORT_GENOTYPES          PREPARE_PHENOTYPE_INPUTS      shared resources, each built once
+    //   PREPARE_COHORT_GENOTYPES (once per cohort)          PREPARE_PHENOTYPE_INPUTS (once per analysis)
     //        |
     //        | cohort_views
     //        v
@@ -55,41 +48,29 @@ workflow GWAS {
     //   channel.topic('versions') --> softwareVersionsToYAML --> ROUTE_GWAS_REPORTING --> multiqc_report
 
     //
-    // Run-level analysis and method metadata for the report
+    // Run-level analysis metadata for the report
     //
-    // Both are materialised here rather than in the reporting controller because they describe the whole run
-    // as validation admitted it, and no single route can see that union.
+    // Materialised here rather than in the reporting controller because it describes the whole run as
+    // validation admitted it.
     def ch_analysis_metadata = ch_analyses
         .map { meta, _genotype_files, _phenotype, _quant_covariates, _cat_covariates -> meta }
         .collect()
-    def ch_method_metadata = ch_analyses
-        .map { meta, _genotype_files, _phenotype, _quant_covariates, _cat_covariates -> [domain: 'analysis', meta: meta] }
-        .collect()
 
     //
-    // The genotype consumers
-    //
-    // One element per analysis carrying the genotype files it declared. The spine names no representation to
-    // decide what is prepared: `PREPARE_COHORT_GENOTYPES` asks the registry which selectors read PLINK 1, and
-    // derives that view only for a cohort that has such a consumer. Cohort preparation collapses every request
-    // to the distinct cohort before any conversion.
+    // One element per analysis carrying the genotype files it declared. Cohort preparation collapses every
+    // request to the distinct cohort.
     def ch_genotype_requests = ch_analyses.map { meta, genotype_files, _phenotype, _quant_covariates, _cat_covariates ->
         [meta, genotype_files]
     }
 
     //
-    // SUBWORKFLOW: Prepare each distinct cohort's genotypes once, in the representation it was supplied in
+    // SUBWORKFLOW: Record each distinct cohort's supplied genotypes once
     //
     PREPARE_COHORT_GENOTYPES(ch_genotype_requests)
 
     //
     // MODULE: Prepare each analysis's phenotype and covariates once
     //
-    // Which selectors read a covariate file through an interface that treats a missing cell as a value is a
-    // registry capability, so the answer is resolved once here rather than re-derived per row. It belongs in
-    // the preparation meta, and therefore inside the preparation cache boundary, precisely because it decides
-    // whether preparation succeeds at all.
-    def complete_covariate_methods = getMethodTokensWithCapabilities([requires_complete_covariates: true])
     PREPARE_PHENOTYPE_INPUTS(
         ch_analyses.map { meta, _genotype_files, phenotype, quant_covariates, cat_covariates ->
             def preparation_meta = [
@@ -98,7 +79,6 @@ workflow GWAS {
                 is_binary: meta.is_binary,
                 case_value: meta.case_value,
                 control_value: meta.control_value,
-                requires_complete_covariates: (meta.association_methods + meta.heritability_methods).any { method -> method in complete_covariate_methods },
             ]
             [preparation_meta, phenotype, quant_covariates, cat_covariates]
         }
@@ -142,7 +122,6 @@ workflow GWAS {
     ROUTE_GWAS_REPORTING(
         ch_collated_versions,
         ch_analysis_metadata,
-        ch_method_metadata,
         summary_params,
         multiqc_config,
         multiqc_logo,
@@ -153,11 +132,8 @@ workflow GWAS {
         file("${projectDir}/assets/methods_description_template.yml", checkIfExists: true),
     )
 
-    // One JSON provenance record per cohort. It is the document that explains every published artifact key a
-    // run produced — which bytes the cohort's identity was taken from, which representation was actually on
-    // disk, and, where a PLINK 1 view was derived, the projection policy and what that policy discarded — so
-    // it is written unconditionally rather than behind a save control. `cohort_views` is its only consumer,
-    // so the late emission of the joined record it is built from affects nothing else.
+    // One JSON provenance record per cohort, stating the supplied representation and which bytes the cohort's
+    // identity was taken from. It is written unconditionally rather than behind a save control.
     def ch_genotype_view_records = PREPARE_COHORT_GENOTYPES.out.cohort_views
         .collectFile { cohort_meta, view ->
             ["${cohort_meta.id}.genotype_view.json", groovy.json.JsonOutput.prettyPrint(groovy.json.JsonOutput.toJson(view)) + '\n']

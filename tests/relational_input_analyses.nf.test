@@ -89,31 +89,6 @@ nextflow_pipeline {
         }
     }
 
-    // No method is registered in this release, so a populated selector cell can only be an unknown token.
-    // The function test asserts the message; this case proves the refusal precedes task submission.
-    test("an analysis selecting a method token fails before task submission") {
-
-        when {
-            params {
-                outdir = "$outputDir"
-                cohort_manifest = RELATIONAL.cohorts(outputDir, "unregistered_method")
-                input = RELATIONAL.analyses(outputDir, "unregistered_method", { rows ->
-                    rows[0].association_methods = 'regenie'
-                })
-            }
-        }
-
-        then {
-            def report = VALIDATION.report(outputDir, workflow)
-            assertAll(
-                { assert !workflow.success },
-                { assert report.contains("field 'association_methods'") },
-                { assert report.contains("unknown method 'regenie'") },
-                { assert workflow.trace.tasks().isEmpty() },
-            )
-        }
-    }
-
     // The pipeline-level sentinel for manifest pairing. The rule lives in the VALIDATE_GWAS_INPUT workflow body
     // rather than in a resolver, so it has no function form at all; this case additionally proves that a null
     // analysis manifest (`--input`) passes nf-schema and that the pairing check fires before samplesheetToList. Its

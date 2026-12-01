@@ -18,7 +18,6 @@ workflow VALIDATE_GWAS_INPUT {
     take:
     cohort_manifest // channel: val(cohort_manifest)
     analysis_manifest // channel: val(analysis_manifest)
-    method_options // channel: val(method_options)
 
     main:
     if (analysis_manifest && !cohort_manifest) {
@@ -43,7 +42,6 @@ workflow VALIDATE_GWAS_INPUT {
         analysis_manifest,
         cohort_schema,
         analysis_schema,
-        method_options,
     )
     def ch_analyses = channel.fromList(validated.analyses)
 

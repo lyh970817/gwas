@@ -80,36 +80,6 @@
                 "pattern": "^\\S+$",
                 "description": "Optional headered file of categorical covariates.",
                 "errorMessage": "Categorical covariate file cannot contain spaces and must exist"
-            },
-            "association_methods": {
-                "type": "string",
-                "pattern": "^[a-z0-9_]+(,[a-z0-9_]+)*$",
-                "description": "Comma-delimited supported association methods selected for this analysis.",
-                "errorMessage": "Association methods must be a comma-delimited list of lowercase tokens with no spaces",
-                "meta": ["association_methods"]
-            },
-            "heritability_methods": {
-                "type": "string",
-                "pattern": "^[a-z0-9_]+(,[a-z0-9_]+)*$",
-                "description": "Comma-delimited supported heritability methods selected for this analysis.",
-                "errorMessage": "Heritability methods must be a comma-delimited list of lowercase tokens with no spaces",
-                "meta": ["heritability_methods"]
-            },
-            "population_prevalence": {
-                "type": "number",
-                "exclusiveMinimum": 0,
-                "exclusiveMaximum": 1,
-                "description": "Optional population prevalence for binary-trait heritability methods that consume liability-scale prevalence.",
-                "errorMessage": "Population prevalence must be a number strictly between 0 and 1",
-                "meta": ["population_prevalence"]
-            },
-            "sample_prevalence": {
-                "type": "number",
-                "exclusiveMinimum": 0,
-                "exclusiveMaximum": 1,
-                "description": "Optional sample case fraction for a binary trait.",
-                "errorMessage": "Sample prevalence must be a number strictly between 0 and 1",
-                "meta": ["sample_prevalence"]
             }
         },
         "required": ["analysis_id", "cohort_id", "trait_id", "trait_type", "phenotype", "phenotype_column"]

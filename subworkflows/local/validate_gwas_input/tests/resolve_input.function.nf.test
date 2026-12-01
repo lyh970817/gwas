@@ -10,8 +10,8 @@ nextflow_function {
     // resolvers, not by the rule functions themselves, so the rules are exercised through it rather than by
     // calling `validateTraitColumns` and friends with a stub closure. The rows are the shape
     // `samplesheetToList` produces: `[meta, <positional cells in schema order>]`, with an absent cell as the
-    // empty list nf-schema emits. No genotype or phenotype is opened; categorical-header cases write their
-    // own files. The schemas are read because the positional column order is derived from them.
+    // empty list nf-schema emits. No genotype or phenotype is opened. The schemas are read because the
+    // positional column order is derived from them.
 
     def COHORT_MANIFEST = 'cohorts.csv'
     def ANALYSIS_MANIFEST = 'analyses.csv'
@@ -39,10 +39,6 @@ nextflow_function {
         phenotype_column: 'QT',
         control_value: [],
         case_value: [],
-        association_methods: '',
-        heritability_methods: '',
-        population_prevalence: [],
-        sample_prevalence: [],
     ]
 
     def BINARY_META = QUANTITATIVE_META + [
@@ -62,44 +58,7 @@ nextflow_function {
         return [BINARY_META + meta, '/fixtures/pheno_cov/example.pheno', [], []]
     }
 
-    [
-        [name: 'tab-delimited', content: '\n\t\nFID\tIID\tBATCH\tSITE\n1\t1\tA\tN\n', names: ['BATCH', 'SITE']],
-        [name: 'whitespace-delimited', content: '\n  \n FID IID BATCH SITE\n1 1 A N\n', names: ['BATCH', 'SITE']],
-        [name: 'absent', content: null, names: []],
-    ].each { scenario ->
-        test("analysis metadata carries categorical names from ${scenario.name} input") {
-            function "validateRelationalInput"
-            tag "categorical_covariate_names"
-
-            when {
-                def analysis = analysisRow()
-                analysis[3] = scenario.content == null ? [] : RELATIONAL.resource(outputDir, 'user.catcovar', scenario.content)
-                function {
-                    """
-                    input[0] = ${[cohortRow()].inspect()}
-                    input[1] = ${[analysis].inspect()}
-                    input[2] = '${COHORT_MANIFEST}'
-                    input[3] = '${ANALYSIS_MANIFEST}'
-                    input[4] = '${projectDir}/assets/schema_cohort_manifest.json'
-                    input[5] = '${projectDir}/assets/schema_analysis_manifest.json'
-                    input[6] = null
-                    """
-                }
-            }
-
-            then {
-                assertAll(
-                    { assert function.success },
-                    { assert function.result.analyses[0][0].cat_covariate_names == scenario.names },
-                )
-            }
-        }
-    }
-
-    // No method is registered in this release, so a row whose selector cells are both empty is a complete
-    // declaration: it names a cohort-trait pairing to prepare. The rejection of an empty row returns with the
-    // first registered method.
-    test("an analysis row with empty method selectors is accepted") {
+    test("an analysis row is resolved against its cohort") {
         function "validateRelationalInput"
 
         when {
@@ -111,7 +70,6 @@ nextflow_function {
                 input[3] = '${ANALYSIS_MANIFEST}'
                 input[4] = '${projectDir}/assets/schema_cohort_manifest.json'
                 input[5] = '${projectDir}/assets/schema_analysis_manifest.json'
-                input[6] = null
                 """
             }
         }
@@ -122,9 +80,6 @@ nextflow_function {
                 { assert function.success },
                 { assert function.result.analyses.size() == 1 },
                 { assert analysis.size() == 5 },
-                { assert analysis[0].association_methods == [] },
-                { assert analysis[0].heritability_methods == [] },
-                { assert analysis[0].method_options == [:] },
                 { assert analysis[0].build == 'GRCh37' },
                 { assert analysis[0].genotype_format == 'plink2' },
             )
@@ -163,37 +118,6 @@ nextflow_function {
             expected: "  - analyses.csv row 2 (analysis_id 'example_pgen_qt'), field 'control_value': control_value has no meaning on a quantitative trait, remove it or set trait_type to 'binary'",
         ],
         [
-            name: 'a quantitative analysis with a population prevalence',
-            meta: [population_prevalence: '0.3'],
-            expected: "  - analyses.csv row 2 (analysis_id 'example_pgen_qt'), field 'population_prevalence': prevalence has no meaning on a quantitative trait, remove it or set trait_type to 'binary'",
-        ],
-        [
-            name: 'a quantitative analysis with a sample prevalence',
-            meta: [sample_prevalence: '0.4'],
-            expected: "  - analyses.csv row 2 (analysis_id 'example_pgen_qt'), field 'sample_prevalence': sample prevalence has no meaning on a quantitative trait, remove it or set trait_type to 'binary'",
-        ],
-        [
-            name: 'an analysis selecting an unknown association method',
-            meta: [association_methods: 'plink3'],
-            expected: "  - analyses.csv row 2 (analysis_id 'example_pgen_qt'), field 'association_methods': unknown method 'plink3', accepted values are none, no method is registered in this release",
-        ],
-        [
-            name: 'an analysis selecting an unknown heritability method',
-            meta: [heritability_methods: 'greml3'],
-            expected: "  - analyses.csv row 2 (analysis_id 'example_pgen_qt'), field 'heritability_methods': unknown method 'greml3', accepted values are none, no method is registered in this release",
-        ],
-        [
-            name: 'an analysis repeating an association method',
-            meta: [association_methods: 'plink3,plink3'],
-            expected: "  - analyses.csv row 2 (analysis_id 'example_pgen_qt'), field 'association_methods': method 'plink3' listed more than once",
-        ],
-        [
-            name: 'a binary analysis with an unconsumed population prevalence',
-            binary: true,
-            meta: [population_prevalence: '0.3'],
-            expected: "  - analyses.csv row 2 (analysis_id 'example_pgen_bt'), field 'population_prevalence': none of the selected estimators consumes it; select a liability-aware individual, summary or pair method, or remove the prevalence",
-        ],
-        [
             name: 'an analysis naming an undefined cohort',
             meta: [cohort: 'missing_cohort'],
             expected: "  - analyses.csv row 2 (analysis_id 'example_pgen_qt'), field 'cohort_id': undefined cohort_id 'missing_cohort', not declared in cohort manifest 'cohorts.csv'",
@@ -213,7 +137,6 @@ nextflow_function {
                     input[3] = '${ANALYSIS_MANIFEST}'
                     input[4] = '${projectDir}/assets/schema_cohort_manifest.json'
                     input[5] = '${projectDir}/assets/schema_analysis_manifest.json'
-                    input[6] = null
                     """
                 }
             }
@@ -271,7 +194,6 @@ nextflow_function {
                     input[3] = '${ANALYSIS_MANIFEST}'
                     input[4] = '${projectDir}/assets/schema_cohort_manifest.json'
                     input[5] = '${projectDir}/assets/schema_analysis_manifest.json'
-                    input[6] = null
                     """
                 }
             }
@@ -287,7 +209,7 @@ nextflow_function {
     }
 
     // Two rows sharing a `cohort_id` are one cohort, so their definitions must agree; without the comparison
-    // the second row would be discarded silently and every shared artifact keyed on whichever was read first.
+    // the second row would be discarded silently and the cohort prepared from whichever was read first.
     def duplicateCohortRejections = [
         [
             name: 'an identical duplicate cohort definition',
@@ -328,7 +250,6 @@ nextflow_function {
                     input[3] = '${ANALYSIS_MANIFEST}'
                     input[4] = '${projectDir}/assets/schema_cohort_manifest.json'
                     input[5] = '${projectDir}/assets/schema_analysis_manifest.json'
-                    input[6] = null
                     """
                 }
             }
@@ -355,7 +276,6 @@ nextflow_function {
                 input[3] = '${ANALYSIS_MANIFEST}'
                 input[4] = '${projectDir}/assets/schema_cohort_manifest.json'
                 input[5] = '${projectDir}/assets/schema_analysis_manifest.json'
-                input[6] = null
                 """
             }
         }

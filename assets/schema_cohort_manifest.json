@@ -79,9 +79,9 @@
             },
             "genotype_view_id": {
                 "type": "string",
-                "pattern": "^([a-z][a-z0-9_]*:)?[0-9a-f]{16,64}$",
-                "description": "Optional immutable identity of the supplied genotype view: a lowercase hexadecimal digest you computed over the supplied files, or a content-addressed view identity supplied by the backend that serves the files, optionally prefixed by that backend's namespace (for example 'biofuse:'). When absent, the pipeline digests the supplied file bytes once per cohort.",
-                "errorMessage": "genotype_view_id must be 16 to 64 lowercase hexadecimal characters, optionally prefixed by a backend namespace such as 'biofuse:'"
+                "pattern": "^[0-9a-f]{16,64}$",
+                "description": "Optional identity of the supplied genotype files: a lowercase hexadecimal digest you computed over them. It is recorded in the cohort's genotype view record in place of a digest computed by the pipeline. When absent, the pipeline digests the supplied file bytes once per cohort.",
+                "errorMessage": "genotype_view_id must be 16 to 64 lowercase hexadecimal characters"
             }
         },
         "required": ["cohort_id", "genome_build", "ancestry"]

@@ -1,4 +1,4 @@
-// Assemble the nf-core/gwas run report: the analysis plan, the workflow summary, the route-aware methods
+// Assemble the nf-core/gwas run report: the analysis plan, the workflow summary, the methods
 // description and the run-wide collated software versions, then render them once with MultiQC.
 // This is pipeline reporting policy, not an nf-core/modules submission candidate.
 // Every configuration value and asset arrives through `take:`; nothing here reads params or projectDir.
@@ -17,7 +17,6 @@ workflow ROUTE_GWAS_REPORTING {
     take:
     ch_collated_versions // channel: path(collated_versions)
     ch_analysis_metadata // channel: val([ val(meta), ... ]), every validated analysis unit, collected once
-    ch_method_metadata // channel: val([ val([domain, meta]), ... ]), every method-selecting record, collected once
     summary_params // channel: val(summary_params), the evaluated run parameter summary grouped by schema section
     multiqc_config // channel: val(multiqc_config), user-supplied override or null
     multiqc_logo // channel: val(multiqc_logo), user-supplied override or null
@@ -30,7 +29,7 @@ workflow ROUTE_GWAS_REPORTING {
     main:
 
     // Every section is rendered once from an already-collected metadata view, so each contributes exactly
-    // one file to the single MultiQC task. Route controllers contribute nothing else to this channel.
+    // one file to the single MultiQC task.
     def ch_multiqc_files = channel.empty()
     ch_multiqc_files = ch_multiqc_files.mix(ch_collated_versions)
 
@@ -43,9 +42,7 @@ workflow ROUTE_GWAS_REPORTING {
     def multiqc_custom_methods_description = multiqc_methods_description
         ? file(multiqc_methods_description, checkIfExists: true)
         : default_methods_description
-    def ch_methods_description = ch_method_metadata.map { method_metadata ->
-        methodsDescriptionText(multiqc_custom_methods_description, getSelectedMethods(method_metadata))
-    }
+    def ch_methods_description = channel.value(methodsDescriptionText(multiqc_custom_methods_description))
     ch_multiqc_files = ch_multiqc_files.mix(ch_methods_description.collectFile(name: 'methods_description_mqc.yaml', sort: true))
 
     //
@@ -70,20 +67,4 @@ workflow ROUTE_GWAS_REPORTING {
 
     emit:
     report = MULTIQC.out.report.map { _meta, report -> [report] } // channel: [ path(multiqc_report) ]
-}
-
-/*
-~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-    FUNCTIONS
-~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-*/
-
-// Reduce the collected method-selecting records to the distinct method tokens the run actually requested,
-// grouped by the domain the methods description cites.
-def getSelectedMethods(method_metadata) {
-    def analysis_metadata = method_metadata.findAll { record -> record.domain == 'analysis' }.collect { record -> record.meta }
-    return [
-        association: analysis_metadata.collectMany { meta -> meta.association_methods ?: [] }.unique().sort(),
-        heritability: analysis_metadata.collectMany { meta -> meta.heritability_methods ?: [] }.unique().sort(),
-    ]
 }

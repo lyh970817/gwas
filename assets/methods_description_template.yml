@@ -22,6 +22,6 @@ data: |
     <ul>
       ${nodoi_text}
       <li>The command above does not include parameters contained in any configs or profiles that may have been used. Ensure the config file is also uploaded with your publication!</li>
-      <li>The route-specific references above describe the selected scientific methods. Check the "Software Versions" section for the complete executable and version inventory.</li>
+      <li>You should also cite all software used within this run. Check the "Software Versions" of this report to get version information.</li>
     </ul>
   </div>

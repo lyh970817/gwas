@@ -7,11 +7,11 @@ nextflow_pipeline {
     tag "relational"
     tag "genotypes"
 
-    // Supplied BED and PGEN representations are preserved: the view record names the representation that
-    // was actually on disk, and no conversion task runs for either.
+    // Supplied BED and PGEN representations are recorded as supplied: the view record names the
+    // representation and its members.
     def encodings = [
-        plink2: [cohort: 'example_pgen', native_format: 'plink2', members: ['pgen', 'psam', 'pvar']],
-        plink1: [cohort: 'example_bfile', native_format: 'plink1', members: ['bed', 'bim', 'fam']],
+        plink2: [cohort: 'example_pgen', format: 'plink2', members: ['pgen', 'psam', 'pvar']],
+        plink1: [cohort: 'example_bfile', format: 'plink1', members: ['bed', 'bim', 'fam']],
     ]
 
     encodings.each { encoding, fixture ->
@@ -37,16 +37,11 @@ nextflow_pipeline {
                 assertAll(
                     { assert workflow.success },
                     { assert TRACE.tags(workflow, 'PREPARE_GENOTYPE_SOURCE') == [fixture.cohort] },
-                    { assert TRACE.count(workflow, 'PLINK2_MAKEBED') == 0 },
                     { assert TRACE.tags(workflow, 'PREPARE_PHENOTYPE_INPUTS') == ["${fixture.cohort}_qt"] },
                     { assert view.cohort == fixture.cohort },
-                    { assert view.source.format == fixture.native_format },
+                    { assert view.source.format == fixture.format },
                     { assert view.source.identity.mode == 'sha256' },
                     { assert view.source.members.collect { member -> member.role } == fixture.members },
-                    { assert view.native_view.format == fixture.native_format },
-                    { assert view.native_view.origin == 'supplied' },
-                    // No registered method reads PLINK 1, so no cohort has a PLINK 1 view yet.
-                    { assert view.plink1 == null },
                     { assert snapshot(view).match("${encoding}_view") },
                     { assert snapshot(removeNextflowVersion(versions.toString())).match("${encoding}_versions") },
                 )
@@ -61,7 +56,7 @@ nextflow_pipeline {
                 outdir = "$outputDir"
                 cohort_manifest = RELATIONAL.cohorts(outputDir, "declared_identity", { rows ->
                     rows[0] = RELATIONAL.cohort('example_bfile')
-                    rows[0].genotype_view_id = 'biofuse:52d1d326413775cd'
+                    rows[0].genotype_view_id = '52d1d326413775cd'
                 })
                 input = RELATIONAL.analyses(outputDir, "declared_identity", { rows ->
                     rows[0].analysis_id = 'example_bfile_declared_qt'
@@ -75,16 +70,15 @@ nextflow_pipeline {
             def view = new groovy.json.JsonSlurper().parse(record)
             assertAll(
                 { assert workflow.success },
-                // A declared identity is the contract a mounted view relies on: the pipeline never opens the
-                // files, so nothing about the route depends on them being ordinary local copies.
+                // The pipeline never opens the files of a cohort that declares its identity.
                 { assert TRACE.count(workflow, 'PREPARE_GENOTYPE_SOURCE') == 0 },
-                { assert view.source.identity == [mode: 'declared', value: 'biofuse:52d1d326413775cd'] },
+                { assert view.source.identity == [mode: 'declared', value: '52d1d326413775cd'] },
                 { assert view.source.members == null },
             )
         }
     }
 
-    test("the genotype cache boundary is the view identity, not the file names") {
+    test("the recorded genotype identity follows the bytes, not the file names") {
         tag "resume"
 
         when {
@@ -102,18 +96,17 @@ nextflow_pipeline {
         }
 
         then {
-            def viewKey = { -> new groovy.json.JsonSlurper()
+            def identity = { -> new groovy.json.JsonSlurper()
                 .parse(new File("${params.outdir}/genotypes/identity_cache/identity_cache.genotype_view.json"))
-                .native_view.key }
-            def firstKey = viewKey()
+                .source.identity.value }
+            def firstIdentity = identity()
 
             // (1) Nothing changed. Every preparation task is reused.
             def unchanged = RESUME.rerun(outputDir, [:])
 
             // (2) A copy of the bundle under different member names, byte for byte the same. Nextflow stages
-            // differently named files, so the task that digests them re-executes — but the view identity folds
-            // only the member roles and digests, so the published key is unmoved and the run produces the same
-            // directory under the same name.
+            // differently named files, so the task that digests them re-executes — but the identity folds only
+            // the member roles and digests, so the recorded identity is unmoved.
             def source = "${RELATIONAL.TESTDATA}genotypes"
             def renamed = ['pgen', 'psam', 'pvar'].collectEntries { role ->
                 [(role): RELATIONAL.copyResource(outputDir, "renamed_bundle.${role}", "${source}/example_all.${role}")]
@@ -126,7 +119,7 @@ nextflow_pipeline {
                 rows[0].pvar = renamed.pvar
             })
             def renamedTrace = RESUME.rerun(outputDir, [cohort_manifest: renamedManifest])
-            def renamedKey = viewKey()
+            def renamedIdentity = identity()
 
             // (3) One edited byte in the variant file. The identity moves.
             def edited = ['pgen', 'psam'].collectEntries { role ->
@@ -148,19 +141,19 @@ nextflow_pipeline {
                 rows[0].pvar = edited.pvar
             })
             def editedTrace = RESUME.rerun(outputDir, [cohort_manifest: editedManifest])
-            def editedKey = viewKey()
+            def editedIdentity = identity()
 
             assertAll(
                 { assert workflow.success },
                 // (1) unchanged
                 { assert RESUME.statuses(unchanged, 'PREPARE_GENOTYPE_SOURCE') == ['CACHED'] },
                 { assert RESUME.statuses(unchanged, 'PREPARE_PHENOTYPE_INPUTS') == ['CACHED'] },
-                // (2) renamed but byte-identical: the identity, and therefore the key, is unmoved
-                { assert renamedKey == firstKey },
+                // (2) renamed but byte-identical: the identity is unmoved
+                { assert renamedIdentity == firstIdentity },
                 { assert RESUME.statuses(renamedTrace, 'PREPARE_GENOTYPE_SOURCE') == ['COMPLETED'] },
                 { assert RESUME.statuses(renamedTrace, 'PREPARE_PHENOTYPE_INPUTS') == ['CACHED'] },
                 // (3) one edited byte: the identity moves
-                { assert editedKey != firstKey },
+                { assert editedIdentity != firstIdentity },
                 { assert RESUME.statuses(editedTrace, 'PREPARE_GENOTYPE_SOURCE') == ['COMPLETED'] },
             )
         }
@@ -170,7 +163,7 @@ nextflow_pipeline {
     // the cohort/genotype contract family: every other rule in it (an unpopulated group, a second group, an
     // incomplete group, a duplicate cohort definition) is asserted with its full attribution by
     // subworkflows/local/validate_gwas_input/tests/resolve_input.function.nf.test, and only a pipeline run can
-    // show that the refusal precedes PREPARE_GENOTYPE_SOURCE and PLINK2_MAKEBED. The other two are
+    // show that the refusal precedes PREPARE_GENOTYPE_SOURCE. The other two are
     // nf-schema keyword classes, which cannot be function-tested at all because `validateParameters` is a
     // plugin entry point: one `pattern` on a `format: file-path` property with `exists`, and one `pattern` on a
     // plain string property.
@@ -226,8 +219,7 @@ nextflow_pipeline {
                     { assert report.contains(invalid.message) },
                     { assert TRACE.count(workflow, 'PREPARE_PHENOTYPE_INPUTS') == 0 },
                     { assert TRACE.count(workflow, 'PREPARE_GENOTYPE_SOURCE') == 0 },
-                    { assert TRACE.count(workflow, 'PLINK2_MAKEBED') == 0 },
-                    // Stronger than the three named zero-counts above: nothing at all was submitted.
+                    // Stronger than the two named zero-counts above: nothing at all was submitted.
                     { assert workflow.trace.tasks().isEmpty() },
                 )
             }

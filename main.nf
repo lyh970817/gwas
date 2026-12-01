@@ -39,7 +39,6 @@ workflow {
         params.outdir,
         params.input,
         params.cohort_manifest,
-        params.method_options,
         params.help,
         params.help_full,
         params.show_hidden,
@@ -68,8 +67,7 @@ workflow {
 }
 
 output {
-    // Every cohort has a view record explaining its published artifact keys; derived genotype bundles
-    // remain work-directory intermediates.
+    // Every cohort publishes one genotype view record.
     genotype_views {
         path { cohort_id, _record -> "genotypes/${cohort_id}" }
     }

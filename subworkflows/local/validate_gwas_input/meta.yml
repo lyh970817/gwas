@@ -5,7 +5,6 @@ keywords:
   - validation
   - manifest
   - gwas
-  - method options
 components:
   - samplesheettolist
 input:
@@ -14,16 +13,12 @@ input:
       structure: "path cohort_manifest"
       pattern: "*.csv"
   - analysis_manifest:
-      description: Analysis manifest declaring cohort-linked traits, covariates and selected association or heritability methods
+      description: Analysis manifest declaring cohort-linked traits, phenotypes and covariates
       structure: "path analysis_manifest"
       pattern: "*.csv"
-  - method_options:
-      description: Optional JSON document containing validated per-analysis scientific options
-      structure: "path method_options|[]"
-      pattern: "*.json"
 output:
   - analyses:
-      description: Canonical analysis tuples with joined cohort metadata and resolved method options
+      description: Canonical analysis tuples with joined cohort metadata
       structure: "[map meta, list genotype_files, path phenotype, path quant_covariates|[], path cat_covariates|[]]"
       pattern: "*.{pgen,psam,pvar,bed,bim,fam,txt,tsv}"
       ontologies:

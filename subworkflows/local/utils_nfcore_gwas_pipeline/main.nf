@@ -1,4 +1,4 @@
-// Pipeline-specific initialisation, completion, reporting and shared identity primitives.
+// Pipeline-specific initialisation, completion and reporting.
 // These workflows contain no version-producing processes, so they emit no versions.
 
 /*
@@ -16,9 +16,6 @@ include { UTILS_NEXTFLOW_PIPELINE } from '../../nf-core/utils_nextflow_pipeline'
 
 // SUBWORKFLOW: Local to the pipeline
 include { VALIDATE_GWAS_INPUT     } from '../validate_gwas_input'
-
-// FUNCTION: Local to the pipeline
-include { getMethodCapabilities   } from '../validate_gwas_input/method_registry'
 
 // PLUGIN
 include { paramsSummaryMap        } from 'plugin/nf-schema'
@@ -38,7 +35,6 @@ workflow PIPELINE_INITIALISATION {
     outdir // channel: val(outdir)
     input // channel: val(input), the analysis manifest
     cohort_manifest // channel: val(cohort_manifest)
-    method_options // channel: val(method_options)
     help // channel: val(help)
     help_full // channel: val(help_full)
     show_hidden // channel: val(show_hidden)
@@ -109,7 +105,6 @@ workflow PIPELINE_INITIALISATION {
     VALIDATE_GWAS_INPUT(
         cohort_manifest,
         input,
-        method_options,
     )
 
     emit:
@@ -180,8 +175,6 @@ def analysisPlanJson(mqc_analysis_plan_yaml, analysis_metadata) {
                 trait_type: meta.trait_type,
                 genome_build: meta.build,
                 ancestry: meta.ancestry,
-                association_methods: meta.association_methods ? meta.association_methods.join(', ') : '-',
-                heritability_methods: meta.heritability_methods ? meta.heritability_methods.join(', ') : '-',
             ]
             def undeclared = raw.keySet() - header_keys
             def unpopulated = header_keys - raw.keySet()
@@ -198,9 +191,9 @@ def analysisPlanJson(mqc_analysis_plan_yaml, analysis_metadata) {
 }
 
 //
-// Generate a route-aware methods description for MultiQC.
+// Generate the methods description for MultiQC.
 //
-def methodsDescriptionText(mqc_methods_yaml, selected_methods = [association: [], heritability: []]) {
+def methodsDescriptionText(mqc_methods_yaml) {
     def meta = [:]
     meta.workflow = workflow.toMap()
     meta['manifest_map'] = workflow.manifest.toMap()
@@ -217,8 +210,8 @@ def methodsDescriptionText(mqc_methods_yaml, selected_methods = [association: []
         meta['doi_text'] = ""
     }
     meta['nodoi_text'] = meta.manifest_map.doi ? "" : '<li>No version-specific pipeline DOI was declared for this build.</li>'
-    meta['tool_citations'] = toolCitationText(selected_methods)
-    meta['tool_bibliography'] = toolBibliographyText(selected_methods)
+    meta['tool_citations'] = toolCitationText()
+    meta['tool_bibliography'] = toolBibliographyText()
     meta['command_line'] = escapeHtml(workflow.commandLine)
 
     def methods_text = mqc_methods_yaml.text
@@ -227,69 +220,12 @@ def methodsDescriptionText(mqc_methods_yaml, selected_methods = [association: []
     return description_html.toString()
 }
 
-// The citation keys a run's selected methods carry, in the registry's declared order, followed by the
-// report renderer. Every selected token must be registered: a token the registry does not know has no
-// citation to render, and an unknown token at this point is a routing error rather than a user error.
-def selectedCitationKeys(selected_methods) {
-    def association = (selected_methods.association ?: []) as Set
-    def heritability = (selected_methods.heritability ?: []) as Set
-    def capabilities = getMethodCapabilities()
-    def known_association = capabilities.findAll { _token, details -> details.domain == 'association' }.keySet() as Set
-    def known_heritability = capabilities.findAll { _token, details -> details.domain == 'heritability' }.keySet() as Set
-    def unknown = (association - known_association) + (heritability - known_heritability)
-    if (unknown) {
-        error("Cannot generate methods citations for unknown method selectors: ${unknown.toList().sort().join(', ')}")
-    }
-
-    def keys = (association + heritability)
-        .collectMany { token -> capabilities[token].citation_keys }
-        .findAll { key -> key }
-        .unique()
-    keys << 'multiqc'
-    return keys
+def toolCitationText() {
+    return 'The run report was generated with MultiQC (Ewels <em>et al.</em>, 2016).'
 }
 
-// Each wired route adds its prose label here, keyed by selector token, together with its bibliography entry
-// below, keyed by the citation key its registry entry declares.
-def getMethodCitationLabels() {
-    return [
-        association: [:],
-        heritability: [:],
-    ]
-}
-
-def toolCitationText(selected_methods) {
-    def association = (selected_methods.association ?: []) as Set
-    def heritability = (selected_methods.heritability ?: []) as Set
-    def labels = getMethodCitationLabels()
-    def sentences = []
-    def selected_association = labels.association.findAll { token, _label -> token in association }.values().toList()
-    def selected_heritability = labels.heritability.findAll { token, _label -> token in heritability }.values().toList().unique()
-    if (selected_association) {
-        sentences << "Association testing was performed with ${joinProseList(selected_association)}."
-    }
-    if (selected_heritability) {
-        sentences << "SNP-based heritability was estimated with ${joinProseList(selected_heritability)}."
-    }
-    sentences << 'The run report was generated with MultiQC (Ewels <em>et al.</em>, 2016).'
-    return sentences.join(' ')
-}
-
-def toolBibliographyText(selected_methods) {
-    def bibliography = [
-        multiqc: '<li>Ewels P, Magnusson M, Lundin S, Käller M. MultiQC: summarize analysis results for multiple tools and samples in a single report. <em>Bioinformatics</em>. 2016;32:3047-3048. doi: <a href="https://doi.org/10.1093/bioinformatics/btw354">10.1093/bioinformatics/btw354</a>.</li>',
-    ]
-    return selectedCitationKeys(selected_methods).collect { key -> bibliography[key] }.join('\n    ')
-}
-
-def joinProseList(items) {
-    if (items.size() == 1) {
-        return items[0]
-    }
-    if (items.size() == 2) {
-        return items.join(' and ')
-    }
-    return "${items[0..-2].join(', ')}, and ${items[-1]}"
+def toolBibliographyText() {
+    return '<li>Ewels P, Magnusson M, Lundin S, Käller M. MultiQC: summarize analysis results for multiple tools and samples in a single report. <em>Bioinformatics</em>. 2016;32:3047-3048. doi: <a href="https://doi.org/10.1093/bioinformatics/btw354">10.1093/bioinformatics/btw354</a>.</li>'
 }
 
 def escapeHtml(value) {
@@ -300,84 +236,4 @@ def escapeHtml(value) {
         .replace('>', '&gt;')
         .replace('"', '&quot;')
         .replace("'", '&#39;')
-}
-
-// Any present file-like input contributing to scientific identity is hashed by content. Byte-identical
-// files materialised for different analysis IDs are valid reuse candidates; equal basenames are not sufficient.
-def digestFileBytes(input_file) {
-    def input_path = input_file instanceof java.nio.file.Path ? input_file : input_file.toPath()
-    def digest = java.security.MessageDigest.getInstance('SHA-256')
-    java.nio.file.Files
-        .newInputStream(input_path)
-        .withCloseable { input ->
-            input.eachByte(8192) { buffer, count ->
-                digest.update(buffer, 0, count)
-            }
-        }
-    return digest.digest().encodeHex().toString()
-}
-
-// Reuse keys share one short SHA-256 primitive over already-canonical UTF-8 text.
-def digestIdentityText(canonical) {
-    return java.security.MessageDigest
-        .getInstance('SHA-256')
-        .digest(canonical.getBytes('UTF-8'))
-        .encodeHex()
-        .toString()
-        .substring(0, 12)
-}
-
-// Scientific values canonicalise numeric spellings while preserving identifiers exactly as declared.
-def canonicaliseScientificValue(value) {
-    if (value == null) {
-        return 'null'
-    }
-    if (value instanceof Boolean) {
-        return value ? 'true' : 'false'
-    }
-    if (value instanceof Map) {
-        return '{' + value.sort { entry -> entry.key }.collect { name, entry -> "${name}=${canonicaliseScientificValue(entry)}" }.join(',') + '}'
-    }
-    if (value instanceof Collection) {
-        return '[' + value.collect { entry -> canonicaliseScientificValue(entry) }.join(',') + ']'
-    }
-    if (value instanceof Number) {
-        return new BigDecimal(value.toString()).stripTrailingZeros().toPlainString()
-    }
-    def text = value.toString().trim()
-    return text ==~ /^[+-]?(\d+\.?\d*|\.\d+)([eE][+-]?\d+)?$/
-        ? new BigDecimal(text).stripTrailingZeros().toPlainString()
-        : text
-}
-
-def canonicaliseScientificIdentifier(value) {
-    if (value == null) {
-        return 'null'
-    }
-    if (value instanceof Map) {
-        return '{' + value.sort { entry -> entry.key }.collect { name, entry -> "${name}=${canonicaliseScientificIdentifier(entry)}" }.join(',') + '}'
-    }
-    if (value instanceof Collection) {
-        return '[' + value.collect { entry -> canonicaliseScientificIdentifier(entry) }.join(',') + ']'
-    }
-    return value.toString().trim()
-}
-
-// Artifact keys contain only immutable parent/input identities and effective scientific settings.
-def buildScientificArtifactKey(identity, settings) {
-    def rendered = identity.collectEntries { name, value -> [(name): canonicaliseScientificIdentifier(value)] } + [settings: canonicaliseScientificValue(settings)]
-    def canonical = rendered
-        .sort { entry -> entry.key }
-        .collect { name, text -> "${name}=${text}" }
-        .join('\n')
-    return digestIdentityText(canonical)
-}
-
-// Prediction reuse keys share one deterministic map serialisation.
-def buildCanonicalPredictionKey(identity) {
-    def canonical = identity
-        .sort { entry -> entry.key }
-        .collect { name, value -> "${name}=${value}" }
-        .join('\n')
-    return digestIdentityText(canonical)
 }

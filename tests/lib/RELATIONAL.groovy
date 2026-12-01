@@ -84,10 +84,6 @@ class RELATIONAL {
             'case_value',
             'quant_covariates',
             'cat_covariates',
-            'association_methods',
-            'heritability_methods',
-            'population_prevalence',
-            'sample_prevalence',
         ]
         def rows = [analysis('example_pgen_qt')]
         if (mutate) {
@@ -103,10 +99,6 @@ class RELATIONAL {
             phenotype: fixture('pheno_cov/example.pheno'),
             quant_covariates: fixture('pheno_cov/example.qcovar'),
             cat_covariates: fixture('pheno_cov/example.catcovar'),
-            association_methods: '',
-            heritability_methods: '',
-            population_prevalence: '',
-            sample_prevalence: '',
         ]
         def analyses = [
             example_pgen_qt: common + [
@@ -159,16 +151,6 @@ class RELATIONAL {
         resource.parentFile.mkdirs()
         resource.text = content
         return resource.absolutePath
-    }
-
-    static String methodOptions(Object outputDir, String name, Object options) {
-        def directory = new File(new File(outputDir.toString()).parentFile, "manifests/${name}")
-        directory.mkdirs()
-        def document = new File(directory, 'method_options.json')
-        document.text = options instanceof String
-            ? options
-            : groovy.json.JsonOutput.prettyPrint(groovy.json.JsonOutput.toJson(options)) + '\n'
-        return document.absolutePath
     }
 
     private static String materialise(Object outputDir, String name, String role, List<String> header, List<Map> rows) {
