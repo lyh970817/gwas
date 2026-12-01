@@ -11,6 +11,9 @@ nextflow_process {
     test("example - quantitative") {
 
         when {
+            params {
+                outdir = "$outputDir"
+            }
             process {
                 """
                 input[0] = [
@@ -35,6 +38,9 @@ nextflow_process {
     test("example - binary with case and control recoding") {
 
         when {
+            params {
+                outdir = "$outputDir"
+            }
             process {
                 """
                 input[0] = [
@@ -60,6 +66,9 @@ nextflow_process {
     test("example - quantitative with quantitative and categorical covariates") {
 
         when {
+            params {
+                outdir = "$outputDir"
+            }
             process {
                 """
                 input[0] = [
@@ -87,6 +96,9 @@ nextflow_process {
         options "-stub"
 
         when {
+            params {
+                outdir = "$outputDir"
+            }
             process {
                 """
                 input[0] = [
