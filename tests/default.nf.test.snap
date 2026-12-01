@@ -1,21 +1,5 @@
 {
-    "phenotypes": {
-        "content": [
-            [
-                "example_quantitative",
-                "example_quantitative/example_quantitative.pheno"
-            ],
-            [
-                "example_quantitative.pheno:md5,78c1d89b19bb502f8f8b5ecedafd66be"
-            ]
-        ],
-        "timestamp": "2026-10-31T09:56:02.688377297",
-        "meta": {
-            "nf-test": "0.9.5",
-            "nextflow": "26.04.6"
-        }
-    },
-    "versions": {
+    "-profile test": {
         "content": [
             {
                 "PREPARE_GENOTYPE_SOURCE": {
@@ -27,75 +11,46 @@
                 "Workflow": {
                     "nf-core/gwas": "v1.0.0dev"
                 }
-            }
-        ],
-        "timestamp": "2026-10-31T09:56:02.683837387",
-        "meta": {
-            "nf-test": "0.9.5",
-            "nextflow": "26.04.6"
-        }
-    },
-    "genotypes": {
-        "content": [
+            },
             [
-                "example_cohort",
-                "example_cohort/example_cohort.genotype_view.json"
+                "genotypes",
+                "genotypes/example_cohort",
+                "genotypes/example_cohort/example_cohort.genotype_view.json",
+                "multiqc",
+                "multiqc/multiqc_data",
+                "multiqc/multiqc_data/llms-full.txt",
+                "multiqc/multiqc_data/multiqc.log",
+                "multiqc/multiqc_data/multiqc.parquet",
+                "multiqc/multiqc_data/multiqc_citations.txt",
+                "multiqc/multiqc_data/multiqc_data.json",
+                "multiqc/multiqc_data/multiqc_nf-core-gwas-analysis-plan-table.txt",
+                "multiqc/multiqc_data/multiqc_software_versions.txt",
+                "multiqc/multiqc_data/multiqc_sources.txt",
+                "multiqc/multiqc_plots",
+                "multiqc/multiqc_plots/pdf",
+                "multiqc/multiqc_plots/pdf/nf-core-gwas-analysis-plan-table.pdf",
+                "multiqc/multiqc_plots/png",
+                "multiqc/multiqc_plots/png/nf-core-gwas-analysis-plan-table.png",
+                "multiqc/multiqc_plots/svg",
+                "multiqc/multiqc_plots/svg/nf-core-gwas-analysis-plan-table.svg",
+                "multiqc/multiqc_report.html",
+                "phenotypes",
+                "phenotypes/example_quantitative",
+                "phenotypes/example_quantitative/example_quantitative.pheno",
+                "pipeline_info",
+                "pipeline_info/nf_core_gwas_software_mqc_versions.yml"
             ],
             [
-                "example_cohort.genotype_view.json:md5,ec4b082e1acf02bfe4b1752017f8bd12"
-            ]
-        ],
-        "timestamp": "2026-12-01T07:13:23.014164113",
-        "meta": {
-            "nf-test": "0.9.5",
-            "nextflow": "26.10.3"
-        }
-    },
-    "multiqc": {
-        "content": [
-            [
-                "multiqc_data",
-                "multiqc_data/llms-full.txt",
-                "multiqc_data/multiqc.log",
-                "multiqc_data/multiqc.parquet",
-                "multiqc_data/multiqc_citations.txt",
-                "multiqc_data/multiqc_data.json",
-                "multiqc_data/multiqc_nf-core-gwas-analysis-plan-table.txt",
-                "multiqc_data/multiqc_software_versions.txt",
-                "multiqc_data/multiqc_sources.txt",
-                "multiqc_plots",
-                "multiqc_plots/pdf",
-                "multiqc_plots/pdf/nf-core-gwas-analysis-plan-table.pdf",
-                "multiqc_plots/png",
-                "multiqc_plots/png/nf-core-gwas-analysis-plan-table.png",
-                "multiqc_plots/svg",
-                "multiqc_plots/svg/nf-core-gwas-analysis-plan-table.svg",
-                "multiqc_report.html"
-            ],
-            [
+                "example_cohort.genotype_view.json:md5,ec4b082e1acf02bfe4b1752017f8bd12",
                 "multiqc_citations.txt:md5,4c806e63a283ec1b7e78cdae3a923d4f",
-                "multiqc_nf-core-gwas-analysis-plan-table.txt:md5,cb70f412b0f5548a479ea6aa4e1ab38b"
+                "multiqc_nf-core-gwas-analysis-plan-table.txt:md5,cb70f412b0f5548a479ea6aa4e1ab38b",
+                "example_quantitative.pheno:md5,78c1d89b19bb502f8f8b5ecedafd66be"
             ]
         ],
-        "timestamp": "2026-12-01T07:13:23.031414663",
+        "timestamp": "2026-12-01T08:32:56.523548733",
         "meta": {
             "nf-test": "0.9.5",
             "nextflow": "26.10.3"
-        }
-    },
-    "pipeline_info": {
-        "content": [
-            [
-                "nf_core_gwas_software_mqc_versions.yml"
-            ],
-            [
-                
-            ]
-        ],
-        "timestamp": "2026-10-31T09:56:02.693957576",
-        "meta": {
-            "nf-test": "0.9.5",
-            "nextflow": "26.04.6"
         }
     }
 }
