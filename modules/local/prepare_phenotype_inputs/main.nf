@@ -8,14 +8,8 @@ process PREPARE_PHENOTYPE_INPUTS {
         : 'community.wave.seqera.io/library/python:3.14.5--dc8358b3c5eeb927'}"
 
     input:
-    // Staged under `input/` rather than at the task root, which is not cosmetic. Nextflow stages an
-    // input as a symlink into the task directory and places no guard on an output whose name equals
-    // a staged input's, so an analysis unit named after its own phenotype file — `cohort1` beside
-    // `cohort1.pheno`, which is exactly how the fixture bundle names things — would have this module
-    // write `cohort1.pheno` straight through the symlink and destroy the researcher's source file,
-    // silently, with the run reporting success. This module is the only one in the repo that reads
-    // and writes the same extensions, so it is the only one that can collide; `input/` makes the
-    // collision impossible rather than merely unlikely.
+    // Staged under `input/`: an output named like an input (`x.pheno`) would otherwise be written through the
+    // staged symlink onto the user's file.
     tuple val(meta), path(phenotype, stageAs: 'input/*'), path(quant_covariates, stageAs: 'input/*'), path(cat_covariates, stageAs: 'input/*')
 
     output:
@@ -23,17 +17,14 @@ process PREPARE_PHENOTYPE_INPUTS {
     tuple val(meta), path("${prefix}.qcovar"), emit: quant_covariates, optional: true
     tuple val(meta), path("${prefix}.catcovar"), emit: cat_covariates, optional: true
     tuple val(meta), path("${prefix}.covar"), emit: covariates, optional: true
-    // `eval()` is the house style for version capture, but Nextflow rejects an `eval` output on any
-    // process whose script is not Bash — and this one is a Python `template`. The interpreter
-    // version is therefore written from inside the template.
+    // Written by the template: an `eval` output requires a Bash script.
     path "versions.yml", emit: versions, topic: versions
 
     when:
     task.ext.when == null || task.ext.when
 
     script:
-    // `prefix` must remain visible to the output declarations. The other assignments must remain
-    // visible to the template and contain JSON string literals, which are also valid Python syntax.
+    // JSON string literals, which are also valid Python, for the template.
     prefix = task.ext.prefix ?: "${meta.id}"
     phenotype_literal = groovy.json.JsonOutput.toJson(phenotype.toString())
     quant_covariates_literal = groovy.json.JsonOutput.toJson(quant_covariates ? quant_covariates.toString() : '')

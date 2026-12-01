@@ -8,32 +8,23 @@ process PREPARE_GENOTYPE_SOURCE {
         : 'community.wave.seqera.io/library/python:3.14.5--dc8358b3c5eeb927'}"
 
     input:
-    // The supplied genotype bundle, staged under `source/` so no output of this process can ever be written
-    // through a staged symlink onto the researcher's own file. The members arrive in manifest-group order and
-    // the emitted table preserves that order, so the caller supplies the order and this module never repeats
-    // the manifest's genotype-group contract.
+    // Staged under `source/` so that no output can be written through a staged symlink onto an input.
     tuple val(meta), path(genotype_files, stageAs: 'source/*')
 
     output:
-    // One row per member: role, basename, byte size, SHA-256 of the bytes. This is provenance, and it is
-    // deliberately a separate output from the identity below so that a caller can keep member names out of a
-    // task hash while still publishing them.
+    // One row per member, in input order: role, basename, byte size, SHA-256.
     tuple val(meta), path("${prefix}.genotype_source.tsv"), emit: source_members
-    // The bundle's content identity: one SHA-256 over the role/digest columns, so two bundles whose members
-    // hold the same bytes under the same roles are identical whatever the researcher named the files.
+    // One SHA-256 over the role and digest columns, so it does not depend on the file names.
     tuple val(meta), path("${prefix}.genotype_source.sha256"), emit: source_identity
-    // An `eval` output is only accepted for a Bash script, and this process is a Python template, so the
-    // version row is written by the template itself, as every other template module here does.
+    // Written by the template: an `eval` output requires a Bash script.
     path 'versions.yml', emit: versions, topic: versions
 
     when:
     task.ext.when == null || task.ext.when
 
     script:
-    // `prefix` must remain visible to the output declarations above.
     prefix = task.ext.prefix ?: "${meta.id}"
-    // The double encoding renders a Python `str` the template decodes with `json.loads`, matching the
-    // convention every other template module in this repository uses.
+    // JSON-encoded twice: the template decodes it with `json.loads`.
     members_literal = groovy.json.JsonOutput.toJson(groovy.json.JsonOutput.toJson((genotype_files instanceof List ? genotype_files : [genotype_files]).collect { member -> member.toString() }))
     prefix_literal = groovy.json.JsonOutput.toJson(prefix.toString())
     task_process_literal = groovy.json.JsonOutput.toJson(task.process.toString())
@@ -41,8 +32,6 @@ process PREPARE_GENOTYPE_SOURCE {
 
     stub:
     prefix = task.ext.prefix ?: "${meta.id}"
-    // Both outputs are unconditional, so the stub emits the same two files for every source format. A stub
-    // whose cardinality varied by format would make a stubbed subworkflow test unable to see one shape.
     """
     printf 'bed\\tstub.bed\\t0\\t%064d\\n' 0 > "${prefix}.genotype_source.tsv"
     printf '%064d\\n' 0 > "${prefix}.genotype_source.sha256"

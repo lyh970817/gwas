@@ -1,18 +1,12 @@
 #!/usr/bin/env python3
 """Prepare one analysis unit's phenotype and covariate files.
 
-The trait is always written to the third column of a three-column file under the constant name PHENO,
-so the prepared phenotype has the same shape whichever column of the source file held the trait.
-
 At most four files are written, all headered, tab-delimited and with LF line endings:
 
     <prefix>.pheno              FID IID PHENO                          always
     <prefix>.qcovar             FID IID <quantitative names>           when the row supplied them
     <prefix>.catcovar           FID IID <categorical names>            when the row supplied them
     <prefix>.covar              FID IID <quantitative> <categorical>   when the row supplied either
-
-Standard library only, deliberately: the inputs run to a few thousand rows at most, so a dataframe
-dependency would add container weight and a second version to report for no gain.
 """
 
 import sys
@@ -35,11 +29,7 @@ MISSING = "NA"
 # Keep raw-value errors useful without allowing an unbounded message for bad input.
 MAX_UNMATCHED_VALUES = 10
 
-# `NA` is the one missing code all three programmes accept. `-9` is read as missing on the way in
-# because PLINK and GCTA both write it, but it is never written out: LDAK and REGENIE reject it, and
-# PLINK 2 (which the pipeline no longer feeds directly) errors out when a `-9` shares a file with a
-# value in (-9, 10]. The empty string is a genuine member: it is how a tab-delimited file spells a
-# missing cell, and `split_row` preserves it.
+# Read as missing; every missing value is written as `NA`.
 MISSING_TOKENS = frozenset(["", "na", "nan", "-9"])
 
 def fail(message):
@@ -48,16 +38,7 @@ def fail(message):
 
 
 def split_row(line):
-    """Split one input line into fields, per line, on whichever delimiter it actually uses.
-
-    PLINK writes and accepts both tab- and space-delimited files and a researcher's own file may be
-    either, so neither delimiter can simply be assumed. Splitting on arbitrary whitespace alone is
-    wrong, though: it collapses a run of tabs, so an empty cell -- the ordinary way a tab-delimited
-    file spells a missing value -- would vanish and leave the row looking ragged rather than missing.
-    A line carrying a tab is therefore a tab-delimited line and is split on tabs, which preserves the
-    empty cell for `is_missing` to normalise to NA. No value is ever split by either branch: the
-    samplesheet contract forbids whitespace inside an identifier or a trait value.
-    """
+    """Split a line on tabs if it has any, so that empty cells survive, and on whitespace otherwise."""
     line = line.rstrip("\\r\\n")
     return line.split("\\t") if "\\t" in line else line.split()
 
@@ -103,14 +84,7 @@ def is_missing(value):
 
 
 def normalise_trait(value):
-    """Recode one source trait value to the coding every downstream programme accepts.
-
-    Binary traits become 0/1/NA -- the only coding REGENIE, GCTA and LDAK all read the same way --
-    by comparing the source cell against the declared case and control values as strings. The
-    samplesheet carries both as text precisely so that PLINK's 1/2, a 0/1 file and labels such as
-    'Case' all work without the pipeline guessing which convention is in force. A cell matching
-    neither is missing. The ingress checks below require both declared binary values to occur.
-    """
+    """Recode a binary value to 1 (case), 0 (control) or NA; keep a numeric quantitative value, else NA."""
     if TRAIT_TYPE == "binary":
         stripped = value.strip()
         if stripped == CASE_VALUE:
@@ -141,11 +115,7 @@ def load_covariates(path, role):
 
 
 def merge_covariates(quant, cat):
-    """Build the single merged covariate file, quantitative columns first.
-
-    The join is an inner one on FID and IID: a sample described by only one of the two files has an
-    incomplete covariate vector and would be dropped by every consumer anyway.
-    """
+    """Merge the covariate files on FID and IID (inner join), quantitative columns first."""
     if quant is None:
         return cat
     if cat is None:
@@ -277,5 +247,4 @@ if cat_covariates is not None:
 if merged is not None:
     write_table("covar", merged[0], merged[1])
 
-# Written here rather than captured by an `eval` output, which Nextflow allows only on a Bash script.
 write_lines("versions.yml", ['"{}":'.format(PROCESS_NAME), "    python: {}".format(sys.version.split()[0])])

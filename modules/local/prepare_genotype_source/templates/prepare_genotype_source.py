@@ -1,10 +1,5 @@
 #!/usr/bin/env python3
-"""Digest a supplied genotype bundle where its bytes live.
-
-The identity a multi-gigabyte bundle gets must not be computed in the Nextflow JVM on the head node, and it
-must survive `-resume`, so it is computed here in a task. Two artifacts come out: the per-member table, which
-is provenance, and the single bundle digest, which is the bundle's content identity.
-"""
+"""Write a per-member digest table and one content identity for a supplied genotype bundle."""
 
 import hashlib
 import json
@@ -15,9 +10,7 @@ MEMBERS = json.loads(${members_literal})
 PREFIX = ${prefix_literal}
 PROCESS_NAME = ${task_process_literal}
 
-# A member's role is its extension with any compression suffix removed: `pgen`, `psam`, `pvar`, `bed`, `bim`,
-# or `fam`. Deriving it here rather than passing it in keeps a copy of the manifest's genotype-group
-# contract out of this module; the caller owns the order the members arrive in.
+# A member's role is its extension without any compression suffix, for example `pgen` or `bim`.
 COMPRESSION_SUFFIXES = (".gz", ".bgz", ".zst")
 CHUNK_BYTES = 1 << 20
 
@@ -48,9 +41,7 @@ with open("{}.genotype_source.tsv".format(PREFIX), "w", encoding="utf-8") as han
     for row in rows:
         handle.write("\\t".join(row) + "\\n")
 
-# The bundle identity folds only the roles and their digests, in the order the caller supplied. File names and
-# byte sizes are deliberately excluded: renaming or moving a byte-identical bundle must not change its
-# identity.
+# The identity covers roles and digests only, so renaming a byte-identical bundle does not change it.
 identity = hashlib.sha256()
 for role, _name, _size, sha256 in rows:
     identity.update("{}\\t{}\\n".format(role, sha256).encode("utf-8"))
