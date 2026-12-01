@@ -1,23 +1,15 @@
 #!/usr/bin/env python3
-"""Prepare one analysis unit's phenotype and covariate files for downstream programmes.
+"""Prepare one analysis unit's phenotype and covariate files.
 
-The three association and heritability programmes this pipeline drives disagree irreconcilably about
-two things. REGENIE requires a header row and GCTA forbids one, so the phenotype and the covariates
-are written twice, once with a header and once without. And each takes a different trait selector --
-a column name, or a one-based trait index -- so the trait is always written to the third column of a
-three-column file under the constant name PHENO, which turns GCTA's and LDAK's `--mpheno` into the
-constant 1 and makes REGENIE's phenotype-named output filename deterministic.
+The trait is always written to the third column of a three-column file under the constant name PHENO,
+so the prepared phenotype has the same shape whichever column of the source file held the trait.
 
-At most eight files are written, all tab-delimited with LF line endings:
+At most four files are written, all headered, tab-delimited and with LF line endings:
 
     <prefix>.pheno              FID IID PHENO                          always
     <prefix>.qcovar             FID IID <quantitative names>           when the row supplied them
     <prefix>.catcovar           FID IID <categorical names>            when the row supplied them
     <prefix>.covar              FID IID <quantitative> <categorical>   when the row supplied either
-    <prefix>.noheader.pheno     the same content minus line 1          always
-    <prefix>.noheader.qcovar    the same content minus line 1          when the row supplied them
-    <prefix>.noheader.catcovar  the same content minus line 1          when the row supplied them
-    <prefix>.adjustcovar        quantitative plus encoded factors       when the row supplied either
 
 Standard library only, deliberately: the inputs run to a few thousand rows at most, so a dataframe
 dependency would add container weight and a second version to report for no gain.
@@ -34,7 +26,6 @@ PHENOTYPE_COLUMN = ${phenotype_column_literal}
 TRAIT_TYPE = ${trait_type_literal}
 CASE_VALUE = ${case_value_literal}
 CONTROL_VALUE = ${control_value_literal}
-COVARIATE_COMPLETENESS = ${covariate_completeness_literal}
 PREFIX = ${prefix_literal}
 ANALYSIS_ID = ${analysis_id_literal}
 PROCESS_NAME = ${task_process_literal}
@@ -150,7 +141,7 @@ def load_covariates(path, role):
 
 
 def merge_covariates(quant, cat):
-    """Build the single file REGENIE takes, quantitative columns first.
+    """Build the single merged covariate file, quantitative columns first.
 
     The join is an inner one on FID and IID: a sample described by only one of the two files has an
     incomplete covariate vector and would be dropped by every consumer anyway.
@@ -166,54 +157,6 @@ def merge_covariates(quant, cat):
     return quant_header + cat_header[2:], body
 
 
-# --adjust-grm rejects --factors on 6.1, 6.2 and
-# 6.3, so the categorical adjustment design is treatment-coded here. Retire when an LDAK release accepts
-# --factors with --adjust-grm.
-def adjustment_covariates(quant, cat):
-    """Build the numerical design accepted by LDAK ``--adjust-grm``.
-
-    LDAK's estimators accept categorical covariates through ``--factors``, but ``--adjust-grm``
-    rejects that flag. The equivalent matrix-adjustment design therefore carries quantitative
-    columns unchanged and treatment-codes every categorical column against its lexically first
-    observed level. Missing factor values become missing across every dummy for that factor.
-    """
-    if cat is None:
-        return quant
-
-    cat_header, cat_body = cat
-    factor_levels = []
-    adjustment_header = ["FID", "IID"]
-    for index, name in enumerate(cat_header[2:], start=2):
-        levels = sorted({row[index] for row in cat_body if not is_missing(row[index])})
-        encoded_levels = levels[1:]
-        factor_levels.append((index, encoded_levels))
-        adjustment_header.extend("{}_{}".format(name, level) for level in encoded_levels)
-
-    encoded_cat_by_identity = {}
-    for row in cat_body:
-        encoded = []
-        for index, levels in factor_levels:
-            value = row[index]
-            encoded.extend(
-                [MISSING] * len(levels)
-                if is_missing(value)
-                else ["1" if value == level else "0" for level in levels]
-            )
-        encoded_cat_by_identity[(row[0], row[1])] = encoded
-
-    if quant is None:
-        body = [row[:2] + encoded_cat_by_identity[(row[0], row[1])] for row in cat_body]
-        return adjustment_header, body
-
-    quant_header, quant_body = quant
-    body = [
-        row + encoded_cat_by_identity[(row[0], row[1])]
-        for row in quant_body
-        if (row[0], row[1]) in encoded_cat_by_identity
-    ]
-    return quant_header + adjustment_header[2:], body
-
-
 def write_lines(path, lines):
     with open(path, "w", newline="\\n") as handle:
         handle.writelines(line + "\\n" for line in lines)
@@ -221,10 +164,8 @@ def write_lines(path, lines):
 
 
 def write_table(suffix, header, body):
-    """Write the headered serialisation REGENIE takes and the headerless one GCTA and LDAK take."""
-    rows = ["\\t".join(row) for row in body]
-    write_lines("{}.{}".format(PREFIX, suffix), ["\\t".join(header)] + rows)
-    write_lines("{}.noheader.{}".format(PREFIX, suffix), rows)
+    """Write one headered table."""
+    write_lines("{}.{}".format(PREFIX, suffix), ["\\t".join(row) for row in [header] + body])
 
 
 def raw_value_counts(raw_values):
@@ -259,27 +200,6 @@ def binary_match_counts(raw_values):
         if stripped == CONTROL_VALUE:
             control_matches += 1
     return case_matches, control_matches
-
-
-# LDAK 6.1 (pinned genomedk build) fits a stale read-buffer
-# value for a missing --covar cell at exit 0. Retire when the LDAK analysis-row modules move to 6.3,
-# which mean-imputes as documented.
-def missing_covariate_cells(covariates, phenotyped):
-    """List every (FID, IID, column) whose covariate cell is missing for a sample that has a trait value.
-
-    Samples the estimator would drop for a missing phenotype are not policed: their covariates are never read.
-    """
-    if covariates is None:
-        return []
-    header, body = covariates
-    found = []
-    for row in body:
-        if (row[0], row[1]) not in phenotyped:
-            continue
-        for index, name in enumerate(header[2:], start=2):
-            if is_missing(row[index]):
-                found.append((row[0], row[1], name))
-    return found
 
 
 def numeric_match_count(raw_values):
@@ -324,10 +244,7 @@ trait_rows = [
 quant_covariates = load_covariates(QUANT_COVARIATES_FILE, "quantitative covariate")
 cat_covariates = load_covariates(CAT_COVARIATES_FILE, "categorical covariate")
 
-# The merged file has no headerless counterpart: GCTA and LDAK take the two kinds of covariate
-# through separate flags and never see a merged file.
 merged = merge_covariates(quant_covariates, cat_covariates)
-adjustment = adjustment_covariates(quant_covariates, cat_covariates)
 
 if TRAIT_TYPE == "binary":
     if case_raw_matches == 0 or control_raw_matches == 0:
@@ -352,38 +269,13 @@ elif TRAIT_TYPE == "quantitative" and numeric_raw_matches == 0:
         )
     )
 
-# LDAK 6.1 (pinned genomedk build) fits a stale read-buffer
-# value for a missing --covar cell at exit 0. Retire when the LDAK analysis-row modules move to 6.3,
-# which mean-imputes as documented.
-if COVARIATE_COMPLETENESS == "required":
-    phenotyped = set((row[0], row[1]) for row in trait_rows if row[2] != MISSING)
-    incomplete = missing_covariate_cells(quant_covariates, phenotyped) + missing_covariate_cells(
-        cat_covariates, phenotyped
-    )
-    if incomplete:
-        affected = set((fid, iid) for fid, iid, _name in incomplete)
-        displayed = sorted(incomplete)[:MAX_UNMATCHED_VALUES]
-        elided = len(incomplete) - len(displayed)
-        fail(
-            "selects method(s) that read covariates through LDAK --covar/--factors, which treat a missing "
-            "cell as a value rather than excluding the sample; {} sample(s) have missing covariate cells "
-            "(first {}: {}{}). Remove those samples from the phenotype file or complete the covariates".format(
-                len(affected),
-                len(displayed),
-                ", ".join("{} {} {}".format(fid, iid, name) for fid, iid, name in displayed),
-                "; {} further missing cells omitted".format(elided) if elided else "",
-            )
-        )
-
 write_table("pheno", ["FID", "IID", "PHENO"], trait_rows)
 if quant_covariates is not None:
     write_table("qcovar", quant_covariates[0], quant_covariates[1])
 if cat_covariates is not None:
     write_table("catcovar", cat_covariates[0], cat_covariates[1])
 if merged is not None:
-    write_lines("{}.covar".format(PREFIX), ["\\t".join(row) for row in [merged[0]] + merged[1]])
-if adjustment is not None:
-    write_lines("{}.adjustcovar".format(PREFIX), ["\\t".join(row) for row in adjustment[1]])
+    write_table("covar", merged[0], merged[1])
 
 # Written here rather than captured by an `eval` output, which Nextflow allows only on a Bash script.
 write_lines("versions.yml", ['"{}":'.format(PROCESS_NAME), "    python: {}".format(sys.version.split()[0])])

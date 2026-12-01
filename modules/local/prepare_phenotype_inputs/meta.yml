@@ -1,5 +1,5 @@
 name: prepare_phenotype_inputs
-description: Prepare one analysis unit's phenotype and covariate files in the layouts required by association and heritability programmes
+description: Prepare one analysis unit's phenotype and covariate files in one headered, tab-delimited layout
 keywords:
   - phenotype
   - covariates
@@ -21,10 +21,6 @@ input:
             - is_binary (boolean): Whether the trait is binary.
             - case_value (string): Source value denoting a case, on a binary trait.
             - control_value (string): Source value denoting a control, on a binary trait.
-            - requires_complete_covariates (boolean): Whether a selected method reads covariates through an
-              interface that neither parses nor reports a missing cell, so an incomplete file silently fits an
-              arbitrary value instead of excluding the sample. When true, a missing covariate cell on a
-              phenotyped sample is rejected instead of written through as `NA`.
     - phenotype:
         type: file
         description: Phenotype file with an FID column, an IID column and one column per trait
@@ -56,16 +52,6 @@ output:
           pattern: "*.pheno"
           ontologies:
             - edam: "http://edamontology.org/format_3475" # TSV
-  phenotype_headerless:
-    - - meta:
-          type: map
-          description: Metadata map propagated from input
-      - "${prefix}.noheader.pheno":
-          type: file
-          description: The phenotype file without its header line, for tools that read a headerless phenotype file
-          pattern: "*.noheader.pheno"
-          ontologies:
-            - edam: "http://edamontology.org/format_3475" # TSV
   quant_covariates:
     - - meta:
           type: map
@@ -75,17 +61,6 @@ output:
           optional: true
           description: Headered quantitative covariate file, emitted only when the analysis unit supplied one
           pattern: "*.qcovar"
-          ontologies:
-            - edam: "http://edamontology.org/format_3475" # TSV
-  quant_covariates_headerless:
-    - - meta:
-          type: map
-          description: Metadata map propagated from input
-      - "${prefix}.noheader.qcovar":
-          type: file
-          optional: true
-          description: The quantitative covariate file without its header line, for tools that read headerless quantitative covariates
-          pattern: "*.noheader.qcovar"
           ontologies:
             - edam: "http://edamontology.org/format_3475" # TSV
   cat_covariates:
@@ -99,17 +74,6 @@ output:
           pattern: "*.catcovar"
           ontologies:
             - edam: "http://edamontology.org/format_3475" # TSV
-  cat_covariates_headerless:
-    - - meta:
-          type: map
-          description: Metadata map propagated from input
-      - "${prefix}.noheader.catcovar":
-          type: file
-          optional: true
-          description: The categorical covariate file without its header line, for tools that read headerless categorical covariates
-          pattern: "*.noheader.catcovar"
-          ontologies:
-            - edam: "http://edamontology.org/format_3475" # TSV
   covariates:
     - - meta:
           type: map
@@ -119,17 +83,6 @@ output:
           optional: true
           description: Quantitative and categorical covariates in one headered file, inner-joined on FID and IID, for tools that read one combined covariate file
           pattern: "*.covar"
-          ontologies:
-            - edam: "http://edamontology.org/format_3475" # TSV
-  adjustment_covariates:
-    - - meta:
-          type: map
-          description: Metadata map propagated from input
-      - "${prefix}.adjustcovar":
-          type: file
-          optional: true
-          description: Headerless numerical covariate design, with categorical covariates dummy-coded, for tools that adjust a matrix by covariates
-          pattern: "*.adjustcovar"
           ontologies:
             - edam: "http://edamontology.org/format_3475" # TSV
   versions:

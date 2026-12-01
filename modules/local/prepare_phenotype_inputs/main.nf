@@ -20,13 +20,9 @@ process PREPARE_PHENOTYPE_INPUTS {
 
     output:
     tuple val(meta), path("${prefix}.pheno"), emit: phenotype
-    tuple val(meta), path("${prefix}.noheader.pheno"), emit: phenotype_headerless
     tuple val(meta), path("${prefix}.qcovar"), emit: quant_covariates, optional: true
-    tuple val(meta), path("${prefix}.noheader.qcovar"), emit: quant_covariates_headerless, optional: true
     tuple val(meta), path("${prefix}.catcovar"), emit: cat_covariates, optional: true
-    tuple val(meta), path("${prefix}.noheader.catcovar"), emit: cat_covariates_headerless, optional: true
     tuple val(meta), path("${prefix}.covar"), emit: covariates, optional: true
-    tuple val(meta), path("${prefix}.adjustcovar"), emit: adjustment_covariates, optional: true
     // `eval()` is the house style for version capture, but Nextflow rejects an `eval` output on any
     // process whose script is not Bash — and this one is a Python `template`. The interpreter
     // version is therefore written from inside the template.
@@ -46,7 +42,6 @@ process PREPARE_PHENOTYPE_INPUTS {
     trait_type_literal = groovy.json.JsonOutput.toJson(meta.is_binary ? 'binary' : 'quantitative')
     case_value_literal = groovy.json.JsonOutput.toJson((meta.case_value ?: '').toString())
     control_value_literal = groovy.json.JsonOutput.toJson((meta.control_value ?: '').toString())
-    covariate_completeness_literal = groovy.json.JsonOutput.toJson(meta.requires_complete_covariates ? 'required' : 'optional')
     prefix_literal = groovy.json.JsonOutput.toJson(prefix.toString())
     analysis_id_literal = groovy.json.JsonOutput.toJson(meta.id.toString())
     task_process_literal = groovy.json.JsonOutput.toJson(task.process.toString())
@@ -57,24 +52,19 @@ process PREPARE_PHENOTYPE_INPUTS {
     def quant_covariates_stub = quant_covariates
         ? """
     touch "${prefix}.qcovar"
-    touch "${prefix}.noheader.qcovar"
     """
         : ''
     def cat_covariates_stub = cat_covariates
         ? """
     touch "${prefix}.catcovar"
-    touch "${prefix}.noheader.catcovar"
     """
         : ''
     def merged_covariates_stub = quant_covariates || cat_covariates ? """touch "${prefix}.covar"\n""" : ''
-    def adjustment_covariates_stub = quant_covariates || cat_covariates ? """touch "${prefix}.adjustcovar"\n""" : ''
     """
     printf 'FID\\tIID\\tPHENO\\n' > "${prefix}.pheno"
-    printf '' > "${prefix}.noheader.pheno"
     ${quant_covariates_stub}
     ${cat_covariates_stub}
     ${merged_covariates_stub}
-    ${adjustment_covariates_stub}
 
     cat <<-END_VERSIONS > versions.yml
     "${task.process}":
