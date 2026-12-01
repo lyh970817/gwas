@@ -49,22 +49,13 @@
                             "sha256": "48cfaba06fa15303c56297de910a92e2d6c5ec76b1bd88dca5601ee1bea63039"
                         }
                     ]
-                },
-                "native_view": {
-                    "key": "94cc579c9536",
-                    "format": "plink2",
-                    "origin": "supplied",
-                    "settings": {
-                        
-                    }
-                },
-                "plink1": null
+                }
             }
         ],
-        "timestamp": "2026-10-31T10:12:33.273839797",
+        "timestamp": "2026-12-01T07:13:59.743764458",
         "meta": {
             "nf-test": "0.9.5",
-            "nextflow": "26.04.6"
+            "nextflow": "26.10.3"
         }
     },
     "plink1_versions": {
@@ -117,22 +108,13 @@
                             "sha256": "018c10d850bced9613e912a61d8ee5ea11b9bda01acab0f6a8bf4001737dca3d"
                         }
                     ]
-                },
-                "native_view": {
-                    "key": "845046a58b6c",
-                    "format": "plink1",
-                    "origin": "supplied",
-                    "settings": {
-                        
-                    }
-                },
-                "plink1": null
+                }
             }
         ],
-        "timestamp": "2026-10-31T09:56:31.85459072",
+        "timestamp": "2026-12-01T07:14:12.796024934",
         "meta": {
             "nf-test": "0.9.5",
-            "nextflow": "26.04.6"
+            "nextflow": "26.10.3"
         }
     }
 }

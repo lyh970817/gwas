@@ -42,13 +42,13 @@
                 "example_cohort/example_cohort.genotype_view.json"
             ],
             [
-                "example_cohort.genotype_view.json:md5,2a8403d642038bbb4c0ee477620619ec"
+                "example_cohort.genotype_view.json:md5,ec4b082e1acf02bfe4b1752017f8bd12"
             ]
         ],
-        "timestamp": "2026-10-31T09:56:02.686438566",
+        "timestamp": "2026-12-01T07:13:23.014164113",
         "meta": {
             "nf-test": "0.9.5",
-            "nextflow": "26.04.6"
+            "nextflow": "26.10.3"
         }
     },
     "multiqc": {
@@ -74,13 +74,13 @@
             ],
             [
                 "multiqc_citations.txt:md5,4c806e63a283ec1b7e78cdae3a923d4f",
-                "multiqc_nf-core-gwas-analysis-plan-table.txt:md5,b388ce2c47a7c8d10e83664fe5e145c2"
+                "multiqc_nf-core-gwas-analysis-plan-table.txt:md5,cb70f412b0f5548a479ea6aa4e1ab38b"
             ]
         ],
-        "timestamp": "2026-10-31T09:56:02.690671908",
+        "timestamp": "2026-12-01T07:13:23.031414663",
         "meta": {
             "nf-test": "0.9.5",
-            "nextflow": "26.04.6"
+            "nextflow": "26.10.3"
         }
     },
     "pipeline_info": {
