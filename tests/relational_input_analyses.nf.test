@@ -39,8 +39,8 @@ nextflow_pipeline {
             def tasks = workflow.trace.succeeded().collect { task -> task.name }
             def phenotypes = new File("${params.outdir}/phenotypes")
             def versions = new File("${params.outdir}/pipeline_info/nf_core_gwas_software_mqc_versions.yml")
-            def stable_name_phenotypes = getAllFilesFromDir("${params.outdir}/phenotypes", relative: true, includeDir: true)
-            def stable_path_phenotypes = getAllFilesFromDir("${params.outdir}/phenotypes")
+            def stable_name_phenotypes = getAllFilesFromDir("${params.outdir}/phenotypes", relative: true, includeDir: true).findAll { path -> path.toString() }
+            def stable_path_phenotypes = getAllFilesFromDir("${params.outdir}/phenotypes").findAll { path -> path.toString() }
             assertAll(
                 { assert workflow.success },
                 // Four analyses on one cohort: the cohort is prepared once, each trait once.
