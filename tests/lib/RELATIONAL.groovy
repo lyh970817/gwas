@@ -1,20 +1,23 @@
 // Linked-manifest builders for pipeline-level tests.
 //
-// Fixture paths name the portable nf-core/test-datasets GWAS bundle and are resolved through FIXTURES.base,
-// which reads the materialized, checksum-verified bundle rooted at GWAS_TEST_FIXTURES.
+// Fixture cells name the published nf-core/test-datasets `gwas` branch, exactly as the published manifests do.
 class RELATIONAL {
 
-    static String cohorts(Object projectDir, Object outputDir, String name, Closure mutate = null) {
+    // The same location `params.pipelines_testdata_base_path` names in tests/nextflow.config. nf-test does not
+    // expose config params to Groovy test code, so the manifests written here carry the URL literally.
+    static final String TESTDATA = 'https://raw.githubusercontent.com/nf-core/test-datasets/gwas/results/fixtures/'
+
+    static String cohorts(Object outputDir, String name, Closure mutate = null) {
         def header = ['cohort_id', 'genome_build', 'ancestry', 'pgen', 'psam', 'pvar', 'bed', 'bim', 'fam', 'genotype_view_id']
         def rows = [cohort('example_pgen')]
         if (mutate) {
             mutate(rows)
         }
-        return materialise(projectDir, outputDir, name, 'cohorts', header, rows, ['pgen', 'psam', 'pvar', 'bed', 'bim', 'fam'])
+        return materialise(outputDir, name, 'cohorts', header, rows)
     }
 
     static Map cohort(String cohortId) {
-        def fixture = { path -> "${FIXTURES.UPSTREAM}results/fixtures/${path}" }
+        def fixture = { path -> "${TESTDATA}${path}" }
         def cohorts = [
             example_pgen: [
                 cohort_id: 'example_pgen',
@@ -69,7 +72,7 @@ class RELATIONAL {
         return manifestPath
     }
 
-    static String analyses(Object projectDir, Object outputDir, String name, Closure mutate = null) {
+    static String analyses(Object outputDir, String name, Closure mutate = null) {
         def header = [
             'analysis_id',
             'cohort_id',
@@ -86,23 +89,15 @@ class RELATIONAL {
             'population_prevalence',
             'sample_prevalence',
         ]
-        def rows = [analysis(projectDir, 'example_pgen_qt')]
+        def rows = [analysis('example_pgen_qt')]
         if (mutate) {
             mutate(rows)
         }
-        return materialise(
-            projectDir,
-            outputDir,
-            name,
-            'analyses',
-            header,
-            rows,
-            ['phenotype', 'quant_covariates', 'cat_covariates'],
-        )
+        return materialise(outputDir, name, 'analyses', header, rows)
     }
 
-    static Map analysis(Object projectDir, String analysisId) {
-        def fixture = { path -> "${FIXTURES.UPSTREAM}results/fixtures/${path}" }
+    static Map analysis(String analysisId) {
+        def fixture = { path -> "${TESTDATA}${path}" }
         def common = [
             cohort_id: 'example_pgen',
             phenotype: fixture('pheno_cov/example.pheno'),
@@ -146,14 +141,14 @@ class RELATIONAL {
         return new LinkedHashMap(analyses[analysisId])
     }
 
-    // A byte-for-byte copy of a fixture file under a new name. `resource` writes text, which corrupts a
-    // binary member such as a `.pgen`, so a test that needs a renamed-but-identical bundle uses this.
-    static String copyResource(Object outputDir, String name, Object source) {
+    // A byte-for-byte local copy of a published fixture under a new name. `resource` writes text, which corrupts
+    // a binary member such as a `.pgen`, so a test that needs a renamed-but-identical bundle uses this.
+    static String copyResource(Object outputDir, String name, String url) {
         def directory = new File(new File(outputDir.toString()).parentFile, 'resources')
         directory.mkdirs()
         def target = new File(directory, name)
         target.parentFile.mkdirs()
-        target.bytes = new File(source.toString()).bytes
+        target.bytes = new URL(url).bytes
         return target.absolutePath
     }
 
@@ -176,25 +171,7 @@ class RELATIONAL {
         return document.absolutePath
     }
 
-    private static String materialise(
-        Object projectDir,
-        Object outputDir,
-        String name,
-        String role,
-        List<String> header,
-        List<Map> sourceRows,
-        List<String> fileColumns
-    ) {
-        def rows = sourceRows.collect { row -> new LinkedHashMap(row) }
-        def fixtureBase = FIXTURES.base(projectDir)
-        rows.each { row ->
-            fileColumns.each { column ->
-                if (row[column]) {
-                    row[column] = row[column].toString().replace(FIXTURES.UPSTREAM, fixtureBase)
-                }
-            }
-        }
-
+    private static String materialise(Object outputDir, String name, String role, List<String> header, List<Map> rows) {
         def directory = new File(new File(outputDir.toString()).parentFile, "manifests/${name}")
         directory.mkdirs()
         def manifest = new File(directory, "${role}.csv")

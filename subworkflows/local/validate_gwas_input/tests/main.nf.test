@@ -12,8 +12,8 @@ nextflow_workflow {
         when {
             workflow {
                 """
-                input[0] = file('${RELATIONAL.cohorts(projectDir, outputDir, 'validate_gwas_input')}', checkIfExists: true)
-                input[1] = file('${RELATIONAL.analyses(projectDir, outputDir, 'validate_gwas_input')}', checkIfExists: true)
+                input[0] = file('${RELATIONAL.cohorts(outputDir, 'validate_gwas_input')}', checkIfExists: true)
+                input[1] = file('${RELATIONAL.analyses(outputDir, 'validate_gwas_input')}', checkIfExists: true)
                 input[2] = null
                 """
             }
@@ -46,11 +46,11 @@ nextflow_workflow {
             workflow {
                 """
                 input[0] = file('${RELATIONAL.retainColumns(
-                    RELATIONAL.cohorts(projectDir, outputDir, 'omitted_optional_columns'),
+                    RELATIONAL.cohorts(outputDir, 'omitted_optional_columns'),
                     ['cohort_id', 'genome_build', 'ancestry', 'pgen', 'psam', 'pvar'],
                 )}', checkIfExists: true)
                 input[1] = file('${RELATIONAL.retainColumns(
-                    RELATIONAL.analyses(projectDir, outputDir, 'omitted_optional_columns'),
+                    RELATIONAL.analyses(outputDir, 'omitted_optional_columns'),
                     ['analysis_id', 'cohort_id', 'trait_id', 'trait_type', 'phenotype', 'phenotype_column'],
                 )}', checkIfExists: true)
                 input[2] = null
@@ -75,8 +75,8 @@ nextflow_workflow {
         when {
             workflow {
                 """
-                input[0] = file('${RELATIONAL.quoteHeaders(RELATIONAL.cohorts(projectDir, outputDir, 'quoted_headers'))}', checkIfExists: true)
-                input[1] = file('${RELATIONAL.quoteHeaders(RELATIONAL.analyses(projectDir, outputDir, 'quoted_headers'))}', checkIfExists: true)
+                input[0] = file('${RELATIONAL.quoteHeaders(RELATIONAL.cohorts(outputDir, 'quoted_headers'))}', checkIfExists: true)
+                input[1] = file('${RELATIONAL.quoteHeaders(RELATIONAL.analyses(outputDir, 'quoted_headers'))}', checkIfExists: true)
                 input[2] = null
                 """
             }
@@ -99,8 +99,8 @@ nextflow_workflow {
         when {
             workflow {
                 """
-                input[0] = file('${RELATIONAL.cohorts(projectDir, outputDir, 'undeclared_view_id')}', checkIfExists: true)
-                input[1] = file('${RELATIONAL.analyses(projectDir, outputDir, 'undeclared_view_id')}', checkIfExists: true)
+                input[0] = file('${RELATIONAL.cohorts(outputDir, 'undeclared_view_id')}', checkIfExists: true)
+                input[1] = file('${RELATIONAL.analyses(outputDir, 'undeclared_view_id')}', checkIfExists: true)
                 input[2] = null
                 """
             }
@@ -127,8 +127,8 @@ nextflow_workflow {
             when {
                 workflow {
                     """
-                    input[0] = file('${RELATIONAL.cohorts(projectDir, outputDir, "declared_view_id_${scenario.token.replaceAll(/[^a-z0-9]/, '_')}", { rows -> rows[0].genotype_view_id = scenario.token })}', checkIfExists: true)
-                    input[1] = file('${RELATIONAL.analyses(projectDir, outputDir, "declared_view_id_${scenario.token.replaceAll(/[^a-z0-9]/, '_')}")}', checkIfExists: true)
+                    input[0] = file('${RELATIONAL.cohorts(outputDir, "declared_view_id_${scenario.token.replaceAll(/[^a-z0-9]/, '_')}", { rows -> rows[0].genotype_view_id = scenario.token })}', checkIfExists: true)
+                    input[1] = file('${RELATIONAL.analyses(outputDir, "declared_view_id_${scenario.token.replaceAll(/[^a-z0-9]/, '_')}")}', checkIfExists: true)
                     input[2] = null
                     """
                 }
@@ -154,7 +154,7 @@ nextflow_workflow {
             workflow {
                 """
                 input[0] = null
-                input[1] = file('${RELATIONAL.analyses(projectDir, outputDir, 'analysis_only')}', checkIfExists: true)
+                input[1] = file('${RELATIONAL.analyses(outputDir, 'analysis_only')}', checkIfExists: true)
                 input[2] = null
                 """
             }

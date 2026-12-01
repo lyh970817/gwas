@@ -20,10 +20,10 @@ nextflow_pipeline {
             when {
                 params {
                     outdir = "$outputDir"
-                    cohort_manifest = RELATIONAL.cohorts(projectDir, outputDir, "${encoding}_preparation", { rows ->
+                    cohort_manifest = RELATIONAL.cohorts(outputDir, "${encoding}_preparation", { rows ->
                         rows[0] = RELATIONAL.cohort(fixture.cohort)
                     })
-                    input = RELATIONAL.analyses(projectDir, outputDir, "${encoding}_preparation", { rows ->
+                    input = RELATIONAL.analyses(outputDir, "${encoding}_preparation", { rows ->
                         rows[0].analysis_id = "${fixture.cohort}_qt"
                         rows[0].cohort_id = fixture.cohort
                     })
@@ -59,11 +59,11 @@ nextflow_pipeline {
         when {
             params {
                 outdir = "$outputDir"
-                cohort_manifest = RELATIONAL.cohorts(projectDir, outputDir, "declared_identity", { rows ->
+                cohort_manifest = RELATIONAL.cohorts(outputDir, "declared_identity", { rows ->
                     rows[0] = RELATIONAL.cohort('example_bfile')
                     rows[0].genotype_view_id = 'biofuse:52d1d326413775cd'
                 })
-                input = RELATIONAL.analyses(projectDir, outputDir, "declared_identity", { rows ->
+                input = RELATIONAL.analyses(outputDir, "declared_identity", { rows ->
                     rows[0].analysis_id = 'example_bfile_declared_qt'
                     rows[0].cohort_id = 'example_bfile'
                 })
@@ -90,11 +90,11 @@ nextflow_pipeline {
         when {
             params {
                 outdir = "$outputDir"
-                cohort_manifest = RELATIONAL.cohorts(projectDir, outputDir, "identity_cache", { rows ->
+                cohort_manifest = RELATIONAL.cohorts(outputDir, "identity_cache", { rows ->
                     rows[0] = RELATIONAL.cohort('example_pgen')
                     rows[0].cohort_id = 'identity_cache'
                 })
-                input = RELATIONAL.analyses(projectDir, outputDir, "identity_cache", { rows ->
+                input = RELATIONAL.analyses(outputDir, "identity_cache", { rows ->
                     rows[0].analysis_id = 'identity_cache_qt'
                     rows[0].cohort_id = 'identity_cache'
                 })
@@ -114,11 +114,11 @@ nextflow_pipeline {
             // differently named files, so the task that digests them re-executes — but the view identity folds
             // only the member roles and digests, so the published key is unmoved and the run produces the same
             // directory under the same name.
-            def source = "${FIXTURES.base(projectDir)}results/fixtures/genotypes"
+            def source = "${RELATIONAL.TESTDATA}genotypes"
             def renamed = ['pgen', 'psam', 'pvar'].collectEntries { role ->
                 [(role): RELATIONAL.copyResource(outputDir, "renamed_bundle.${role}", "${source}/example_all.${role}")]
             }
-            def renamedManifest = RELATIONAL.cohorts(projectDir, outputDir, "identity_cache_renamed", { rows ->
+            def renamedManifest = RELATIONAL.cohorts(outputDir, "identity_cache_renamed", { rows ->
                 rows[0] = RELATIONAL.cohort('example_pgen')
                 rows[0].cohort_id = 'identity_cache'
                 rows[0].pgen = renamed.pgen
@@ -132,7 +132,7 @@ nextflow_pipeline {
             def edited = ['pgen', 'psam'].collectEntries { role ->
                 [(role): RELATIONAL.copyResource(outputDir, "edited_bundle.${role}", "${source}/example_all.${role}")]
             }
-            def editedPvarLines = new File("${source}/example_all.pvar").readLines()
+            def editedPvarLines = new URL("${source}/example_all.pvar").readLines()
             def editedVariant = editedPvarLines.last().split('\t', -1)
             editedVariant[2] = "${editedVariant[2]}_edited"
             edited.pvar = RELATIONAL.resource(
@@ -140,7 +140,7 @@ nextflow_pipeline {
                 'edited_bundle.pvar',
                 (editedPvarLines[0..-2] + [editedVariant.join('\t')]).join('\n') + '\n',
             )
-            def editedManifest = RELATIONAL.cohorts(projectDir, outputDir, "identity_cache_edited", { rows ->
+            def editedManifest = RELATIONAL.cohorts(outputDir, "identity_cache_edited", { rows ->
                 rows[0] = RELATIONAL.cohort('example_pgen')
                 rows[0].cohort_id = 'identity_cache'
                 rows[0].pgen = edited.pgen
@@ -180,7 +180,7 @@ nextflow_pipeline {
             // property carries `exists`, so the path must resolve, and the stem is the only thing that has
             // to differ. A copy of the cohort's own `.pvar` under another stem is the minimal such file.
             name: 'a genotype group whose members do not share one basename stem',
-            mutate: { rows, output_dir, project_dir -> rows[0].pvar = RELATIONAL.copyResource(output_dir, 'mismatched_stem.pvar', "${FIXTURES.base(project_dir)}results/fixtures/genotypes/example_all.pvar") },
+            mutate: { rows, output_dir -> rows[0].pvar = RELATIONAL.copyResource(output_dir, 'mismatched_stem.pvar', "${RELATIONAL.TESTDATA}genotypes/example_all.pvar") },
             fields: ['pgen', 'psam', 'pvar'],
             message: 'do not share one basename stem',
         ],
@@ -189,7 +189,7 @@ nextflow_pipeline {
             // extension pattern under one `errorMessage`, so a path with nothing behind it would be refused
             // by `exists` and this row would pass with the pattern reverted.
             name: 'a Zstandard-compressed variant file',
-            mutate: { rows, output_dir, project_dir -> rows[0].pvar = RELATIONAL.copyResource(output_dir, 'invalid_example_all.pvar.zst', "${FIXTURES.base(project_dir)}results/fixtures/genotypes/example_all.pvar") },
+            mutate: { rows, output_dir -> rows[0].pvar = RELATIONAL.copyResource(output_dir, 'invalid_example_all.pvar.zst', "${RELATIONAL.TESTDATA}genotypes/example_all.pvar") },
             fields: ['pvar'],
             message: "must have extension '.pvar'",
             // nf-schema rejects this at parameter validation, before the per-row resolver runs, so the
@@ -198,7 +198,7 @@ nextflow_pipeline {
         ],
         [
             name: 'a genotype view identity that is not a hexadecimal digest',
-            mutate: { rows, output_dir, project_dir -> rows[0].genotype_view_id = '/mnt/views/example' },
+            mutate: { rows, output_dir -> rows[0].genotype_view_id = '/mnt/views/example' },
             fields: ['genotype_view_id'],
             message: '16 to 64 lowercase hexadecimal characters',
             schema_level: true,
@@ -211,8 +211,8 @@ nextflow_pipeline {
             when {
                 params {
                     outdir = "$outputDir"
-                    cohort_manifest = RELATIONAL.cohorts(projectDir, outputDir, "invalid_genotypes_${index}", { rows -> invalid.mutate(rows, outputDir, projectDir) })
-                    input = RELATIONAL.analyses(projectDir, outputDir, "invalid_genotypes_${index}")
+                    cohort_manifest = RELATIONAL.cohorts(outputDir, "invalid_genotypes_${index}", { rows -> invalid.mutate(rows, outputDir) })
+                    input = RELATIONAL.analyses(outputDir, "invalid_genotypes_${index}")
                 }
             }
 
@@ -244,11 +244,11 @@ nextflow_pipeline {
             params {
                 outdir = "$outputDir"
                 cohort_manifest = RELATIONAL.appendColumn(
-                    RELATIONAL.cohorts(projectDir, outputDir, "unexpected_vcf_index"),
+                    RELATIONAL.cohorts(outputDir, "unexpected_vcf_index"),
                     'vcf_index',
                     'unused.vcf.gz.tbi',
                 )
-                input = RELATIONAL.analyses(projectDir, outputDir, "unexpected_vcf_index")
+                input = RELATIONAL.analyses(outputDir, "unexpected_vcf_index")
             }
         }
 

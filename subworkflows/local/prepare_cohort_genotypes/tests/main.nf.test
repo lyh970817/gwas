@@ -13,8 +13,6 @@ nextflow_workflow {
     // was supplied in. No registered method reads PLINK 1 yet, so the projection branch is exercised only by
     // the nf-core/modules `plink2/makebed` test; the request-facing PLINK 1 stream is asserted empty here.
 
-    def fixtures = { project_dir -> "${FIXTURES.base(project_dir)}results/fixtures/genotypes/" }
-
     def extensions = { members -> members.collect { member -> member.toString().tokenize('.').last() } }
 
     test("every request on a cohort receives that cohort's native bundle") {
@@ -22,7 +20,7 @@ nextflow_workflow {
         when {
             workflow {
                 """
-                def bundle = { names -> names.collect { name -> file('${fixtures.call(projectDir)}' + name, checkIfExists: true) } }
+                def bundle = { names -> names.collect { name -> file(params.pipelines_testdata_base_path + 'results/fixtures/genotypes/' + name, checkIfExists: true) } }
 
                 input[0] = channel.fromList([
                     [[id: 'plink2_qt1', cohort: 'cohort_plink2', genotype_format: 'plink2', association_methods: [], heritability_methods: []], bundle.call(['example_all.pgen', 'example_all.psam', 'example_all.pvar'])],
@@ -69,7 +67,7 @@ nextflow_workflow {
         when {
             workflow {
                 """
-                def bundle = { names -> names.collect { name -> file('${fixtures.call(projectDir)}' + name, checkIfExists: true) } }
+                def bundle = { names -> names.collect { name -> file(params.pipelines_testdata_base_path + 'results/fixtures/genotypes/' + name, checkIfExists: true) } }
                 def genotypes = bundle.call(['example_all.pgen', 'example_all.psam', 'example_all.pvar'])
 
                 input[0] = channel.fromList([
@@ -97,7 +95,7 @@ nextflow_workflow {
         when {
             workflow {
                 """
-                def bundle = { names -> names.collect { name -> file('${fixtures.call(projectDir)}' + name, checkIfExists: true) } }
+                def bundle = { names -> names.collect { name -> file(params.pipelines_testdata_base_path + 'results/fixtures/genotypes/' + name, checkIfExists: true) } }
 
                 input[0] = channel.fromList([
                     [[id: 'bare', cohort: 'cohort_bare', genotype_format: 'plink1', genotype_view_id: '52d1d326413775cd', association_methods: [], heritability_methods: []], bundle.call(['example_all.bed', 'example_all.bim', 'example_all.fam'])],
@@ -126,7 +124,7 @@ nextflow_workflow {
         when {
             workflow {
                 """
-                def bundle = { names -> names.collect { name -> file('${fixtures.call(projectDir)}' + name, checkIfExists: true) } }
+                def bundle = { names -> names.collect { name -> file(params.pipelines_testdata_base_path + 'results/fixtures/genotypes/' + name, checkIfExists: true) } }
                 def genotypes = bundle.call(['example_all.bed', 'example_all.bim', 'example_all.fam'])
 
                 input[0] = channel.fromList([
