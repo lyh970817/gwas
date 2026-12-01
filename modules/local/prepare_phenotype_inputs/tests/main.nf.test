@@ -1,0 +1,109 @@
+nextflow_process {
+
+    name "Test Process PREPARE_PHENOTYPE_INPUTS"
+    script "../main.nf"
+    process "PREPARE_PHENOTYPE_INPUTS"
+
+    tag "modules"
+    tag "modules_local"
+    tag "prepare_phenotype_inputs"
+
+    test("example - quantitative") {
+
+        when {
+            process {
+                """
+                input[0] = [
+                    [ id:'example_qt', phenotype_column:'QT', is_binary:false, case_value:null, control_value:null ],
+                    file(params.pipelines_testdata_base_path + 'results/fixtures/pheno_cov/example.pheno', checkIfExists: true),
+                    [],
+                    [],
+                ]
+                """
+            }
+        }
+
+        then {
+            assertAll(
+                { assert process.success },
+                { assert path(process.out.phenotype.get(0).get(1)).readLines().first() == 'FID\tIID\tPHENO' },
+                { assert snapshot(process.out).match() },
+            )
+        }
+    }
+
+    test("example - binary with case and control recoding") {
+
+        when {
+            process {
+                """
+                input[0] = [
+                    [ id:'example_bt', phenotype_column:'BT', is_binary:true, case_value:'2', control_value:'1' ],
+                    file(params.pipelines_testdata_base_path + 'results/fixtures/pheno_cov/example.pheno', checkIfExists: true),
+                    [],
+                    [],
+                ]
+                """
+            }
+        }
+
+        then {
+            assertAll(
+                { assert process.success },
+                // The source codes 2 (case) and 1 (control) are written as 1 and 0.
+                { assert path(process.out.phenotype.get(0).get(1)).readLines().drop(1).collect { line -> line.tokenize('\t').last() }.unique().sort() == ['0', '1'] },
+                { assert snapshot(process.out).match() },
+            )
+        }
+    }
+
+    test("example - quantitative with quantitative and categorical covariates") {
+
+        when {
+            process {
+                """
+                input[0] = [
+                    [ id:'example_qt_covariates', phenotype_column:'QT', is_binary:false, case_value:null, control_value:null ],
+                    file(params.pipelines_testdata_base_path + 'results/fixtures/pheno_cov/example.pheno', checkIfExists: true),
+                    file(params.pipelines_testdata_base_path + 'results/fixtures/pheno_cov/example.qcovar', checkIfExists: true),
+                    file(params.pipelines_testdata_base_path + 'results/fixtures/pheno_cov/example.catcovar', checkIfExists: true),
+                ]
+                """
+            }
+        }
+
+        then {
+            assertAll(
+                { assert process.success },
+                // The merged file holds the quantitative columns, then the categorical ones.
+                { assert path(process.out.covariates.get(0).get(1)).readLines().first() == 'FID\tIID\tAGE\tQ1\tQ2\tQ3\tSEX' },
+                { assert snapshot(process.out).match() },
+            )
+        }
+    }
+
+    test("example - quantitative with covariates - stub") {
+
+        options "-stub"
+
+        when {
+            process {
+                """
+                input[0] = [
+                    [ id:'example_qt_covariates', phenotype_column:'QT', is_binary:false, case_value:null, control_value:null ],
+                    file(params.pipelines_testdata_base_path + 'results/fixtures/pheno_cov/example.pheno', checkIfExists: true),
+                    file(params.pipelines_testdata_base_path + 'results/fixtures/pheno_cov/example.qcovar', checkIfExists: true),
+                    file(params.pipelines_testdata_base_path + 'results/fixtures/pheno_cov/example.catcovar', checkIfExists: true),
+                ]
+                """
+            }
+        }
+
+        then {
+            assertAll(
+                { assert process.success },
+                { assert snapshot(process.out).match() },
+            )
+        }
+    }
+}
