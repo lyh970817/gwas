@@ -1,6 +1,5 @@
-// Record each distinct cohort's supplied genotypes once: the representation it was supplied in and the identity
-// of its bytes, either declared in the cohort manifest or digested in a task. Every process reports on the
-// run-wide versions topic, so this subworkflow emits no versions.
+// Record each distinct cohort's supplied genotypes once: their format and the identity of their bytes, either
+// declared in the cohort manifest or digested in a task. Versions go to the `versions` topic.
 
 // MODULE: Local to the pipeline
 include { PREPARE_GENOTYPE_SOURCE } from '../../../modules/local/prepare_genotype_source/main'
@@ -11,11 +10,7 @@ workflow PREPARE_COHORT_GENOTYPES {
 
     main:
 
-    //
-    // Collapsing on the cohort key alone is safe because input validation has already refused any manifest
-    // whose rows share a `cohort_id` while naming different genotype files or declaring different view
-    // identities, so every discarded repeat is known to be identical to the one kept.
-    //
+    // Every request for a cohort carries the same files: cohort_id is unique in the cohort manifest.
     def ch_cohorts = ch_requests
         .map { meta, genotype_files ->
             [meta.cohort, [id: meta.cohort, genotype_format: meta.genotype_format, genotype_view_id: meta.genotype_view_id], genotype_files]
@@ -24,9 +19,7 @@ workflow PREPARE_COHORT_GENOTYPES {
         .map { _cohort_id, cohort_meta, genotype_files -> [cohort_meta, genotype_files] }
 
     //
-    // MODULE: Digest a supplied bundle whose identity the researcher did not declare
-    //
-    // A cohort that declares its identity is never opened here.
+    // MODULE: Digest the files of each cohort that does not declare its identity
     //
     def ch_by_identity = ch_cohorts.branch { cohort_meta, _genotype_files ->
         declared: cohort_meta.genotype_view_id

@@ -1,3 +1,5 @@
+// Manifest rules that the JSON schemas in assets/ cannot express.
+
 def getGenotypeGroups() {
     return [
         plink2: ['pgen', 'psam', 'pvar'],
@@ -5,20 +7,16 @@ def getGenotypeGroups() {
     ]
 }
 
-// Derive nf-schema positional fields from each schema so adding a property cannot silently shift the tuple.
+// samplesheetToList returns the non-meta columns positionally, in schema property order.
 def getSamplesheetPositionalColumns(schema) {
     def properties = new groovy.json.JsonSlurper().parseText(file(schema).text).items.properties
     return properties.findAll { _column, definition -> !definition.containsKey('meta') }.keySet().toList()
 }
 
-// nf-schema applies the schema contract but cannot distinguish repeated names once it has created a map.
-// Read the header as CSV solely to preserve that one piece of ingress information for validation.
+// nf-schema reads each row into a map, so a repeated header column silently keeps only one of its values.
 def validateUniqueSamplesheetHeaders(samplesheet, role) {
-    def header_line = file(samplesheet).readLines().find { line -> line.trim() }
-    def observed = header_line
-        ? header_line.split(/,(?=(?:[^\"]*\"[^\"]*\")*[^\"]*$)/, -1).collect { name -> name.trim().replaceAll(/^\"|\"$/, '').replace('""', '"') }
-        : []
-    def repeated = observed.countBy { column -> column }.findAll { _column, count -> count > 1 }.keySet().toList()
+    def header = file(samplesheet).splitCsv(limit: 1, strip: true, quote: '"').find() ?: []
+    def repeated = header.countBy { column -> column }.findAll { _column, count -> count > 1 }.keySet().toList()
 
     if (repeated) {
         error("[nf-core/gwas] ERROR: ${role} '${samplesheet}' header row 1 repeats column${repeated.size() > 1 ? 's' : ''} ${repeated.collect { name -> "'${name}'" }.join(', ')}.\n")
@@ -33,82 +31,28 @@ def normaliseCellValue(value) {
     return value.toString().trim() ? value : null
 }
 
-def getAnalysisSettings(meta) {
-    return [
-        case_value: normaliseCellValue(meta.case_value),
-        control_value: normaliseCellValue(meta.control_value),
-    ]
+// The schema guarantees exactly one complete group per row.
+def getGenotypeFormat(cells) {
+    return getGenotypeGroups().find { _name, columns -> cells[columns.first()] }?.key
 }
 
-def validateGenotypeGroup(cells, reject) {
-    def groups = getGenotypeGroups()
-    def populated_groups = groups.findAll { _name, columns -> columns.any { column -> cells[column] } }
-    if (!populated_groups) {
-        reject.call(groups.values().flatten(), 'no genotype group is populated, supply exactly one of pgen/psam/pvar or bed/bim/fam')
-    }
-    else if (populated_groups.size() > 1) {
-        populated_groups
-            .keySet()
-            .toList()
-            .tail()
-            .each { name ->
-                def populated_column = groups[name].find { column -> cells[column] }
-                reject.call(populated_column, 'a second genotype group is populated on this row, supply exactly one of pgen/psam/pvar or bed/bim/fam')
-            }
-    }
-    else {
-        def group_name = populated_groups.keySet().first()
-        groups[group_name]
-            .findAll { column -> !cells[column] }
-            .each { column ->
-                reject.call(column, "genotype group '${group_name}' is only partly populated, all of ${groups[group_name].join(', ')} are required together")
-            }
-    }
-    return populated_groups.size() == 1 ? populated_groups.keySet().first() : null
-}
-
-// Genotype analysis executables address a fileset by one prefix rather than by three paths: they take the
-// shared basename stem and append the member extensions themselves. The manifest, by contrast, declares each
-// member as an independent `file-path` property, so a trio whose members do not share one stem passes the
-// schema. Rejecting it here is ingress validation of a user-supplied row, and it is the one place that can
-// name the cohort and the differing columns.
+// Genotype consumers address a fileset by one prefix, so the members of a group must share one basename stem.
 def validateGenotypeBasenameStem(genotype_format, cells, reject) {
-    if (!genotype_format) {
-        return null
-    }
     def columns = getGenotypeGroups()[genotype_format]
-    // A single-member group has no stem to agree on, and an incomplete group has already been rejected by
-    // `validateGenotypeGroup`, so neither is reported a second time here.
-    if (columns.size() < 2 || columns.any { column -> !cells[column] }) {
-        return null
-    }
     def stems = columns.collectEntries { column -> [(column): file(cells[column].toString()).baseName] }
     if (stems.values().toList().unique().size() > 1) {
         reject.call(
             columns,
-            "genotype group '${genotype_format}' members do not share one basename stem (${columns.collect { column -> "${column}='${stems[column]}'" }.join(', ')}); genotype consumers that address a fileset by a single prefix require it, so the three members must be named <stem>.${columns.join(', <stem>.')}",
+            "genotype group '${genotype_format}' members do not share one basename stem (${columns.collect { column -> "${column}='${stems[column]}'" }.join(', ')}); name them <stem>.${columns.join(', <stem>.')}",
         )
     }
 }
 
-def validateTraitColumns(is_binary, settings, reject) {
-    if (is_binary) {
-        if (settings.case_value == null) {
-            reject.call('case_value', 'a binary trait must declare the value used for cases in the phenotype file')
-        }
-        if (settings.control_value == null) {
-            reject.call('control_value', 'a binary trait must declare the value used for controls in the phenotype file')
-        }
-        if (settings.case_value != null && settings.control_value != null && settings.case_value.toString() == settings.control_value.toString()) {
-            reject.call(['case_value', 'control_value'], 'binary case_value and control_value must be distinct source codes')
-        }
-    }
-    else {
-        if (settings.case_value != null) {
-            reject.call('case_value', "case_value has no meaning on a quantitative trait, remove it or set trait_type to 'binary'")
-        }
-        if (settings.control_value != null) {
-            reject.call('control_value', "control_value has no meaning on a quantitative trait, remove it or set trait_type to 'binary'")
-        }
+// The schema requires both values on a binary trait; it cannot compare them.
+def validateCaseControlValues(meta, reject) {
+    def case_value = normaliseCellValue(meta.case_value)
+    def control_value = normaliseCellValue(meta.control_value)
+    if (case_value != null && control_value != null && case_value.toString() == control_value.toString()) {
+        reject.call(['case_value', 'control_value'], 'binary case_value and control_value must be distinct source codes')
     }
 }

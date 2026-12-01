@@ -16,7 +16,7 @@ nf-core/gwas takes genotyped cohorts and the traits to analyse on them as two li
 
 Every run supplies the analysis manifest as `--input` together with the cohort manifest it links to as `--cohort_manifest`.
 
-The JSON schemas own column names, required fields, types, enumerations and file existence. Schema-optional columns may be omitted entirely or supplied with blank cells. Unexpected and repeated column names are rejected; quoted CSV headers and values are supported, and column order is not significant.
+The JSON schemas own column names, required fields, types, enumerations, file existence, unique identifiers, the genotype-group rules and the binary-trait coding rules. Schema-optional columns may be omitted entirely or supplied with blank cells. Unexpected and repeated column names are rejected; quoted CSV headers and values are supported, and column order is not significant.
 
 ```bash
 nextflow run nf-core/gwas \
@@ -27,7 +27,7 @@ nextflow run nf-core/gwas \
     --outdir ./results
 ```
 
-The cohort manifest owns reusable genotype facts. The analysis manifest owns one cohort–trait analysis and joins to exactly one cohort through `cohort_id`. Each `cohort_id` has one non-conflicting definition; each `analysis_id` is unique; and every analysis references a declared cohort. Cohort preparation is shared by every analysis on the cohort, while outputs retain `analysis_id`.
+The cohort manifest owns reusable genotype facts. The analysis manifest owns one cohort–trait analysis and joins to exactly one cohort through `cohort_id`. Each `cohort_id` and each `analysis_id` is unique, and every analysis references a declared cohort. Cohort preparation is shared by every analysis on the cohort, while outputs retain `analysis_id`.
 
 ### Cohort manifest fields
 
@@ -79,7 +79,7 @@ nextflow run nf-core/gwas \
 
 ### Validation diagnostics
 
-Structural failures name the manifest and invalid column. Cross-row preflight failures additionally name the CSV row and `cohort_id` or `analysis_id`: examples include an incomplete genotype group, a second genotype group, members that do not share one basename stem, conflicting duplicates, an undefined cohort and invalid binary coding.
+Schema failures name the manifest, the entry (data row) number and the field: for example an incomplete, missing or second genotype group, a duplicate `cohort_id` or `analysis_id`, or a binary trait without `case_value` and `control_value`. The remaining checks name the CSV row and its `cohort_id` or `analysis_id`: members that do not share one basename stem, an undefined cohort, and identical `case_value` and `control_value`.
 
 ### Phenotype input preparation
 
@@ -217,17 +217,17 @@ export NXF_OPTS='-Xms1g -Xmx4g'
 
 ### Manifest validation failed
 
-Read the reported CSV path, row number, entity ID, field name and reason from left to right. The validator reports all linked-manifest errors it can find in one launch, so correct every bullet before rerunning.
+Read the reported CSV path, entry or row number, field name and reason from left to right. Each validation pass reports every error it finds, so correct every listed line before rerunning.
 
-| Diagnostic fragment                                                                                                       | Supported action                                                                                                                                                          |
-| ------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `Validation of samplesheet failed` and a named field                                                                      | Correct the schema violation. Required columns must be present; schema-optional columns may be omitted; unexpected columns are rejected. Column order is not significant. |
-| `header row 1 repeats column ...`                                                                                         | Keep each column name once. Quoted header names are accepted.                                                                                                             |
-| `no genotype group is populated`, `a second genotype group is populated` or `genotype group ... is only partly populated` | Populate exactly one complete representation: `pgen`/`psam`/`pvar` or `bed`/`bim`/`fam`.                                                                                  |
-| `do not share one basename stem`                                                                                          | Rename the members of the group so that they share one prefix.                                                                                                            |
-| `duplicate cohort_id` or `duplicate analysis_id`                                                                          | Keep one row for each identity. Conflicting duplicates also report the fields that differ.                                                                                |
-| `undefined cohort_id`                                                                                                     | Make the analysis row's `cohort_id` match one cohort-manifest identity exactly.                                                                                           |
-| A binary `case_value` or `control_value` diagnostic                                                                       | Supply both distinct source codes for a binary trait. Remove both from a quantitative row. The pipeline does not infer `trait_type` from phenotype values.                |
+| Diagnostic fragment                                                                                           | Supported action                                                                                                                                                                  |
+| ------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `Validation of pipeline parameters failed` or `Validation of samplesheet failed`                              | Correct each listed schema violation. Required columns must be present; schema-optional columns may be omitted; unexpected columns are rejected. Column order is not significant. |
+| `header row 1 repeats column ...`                                                                             | Keep each column name once. Quoted header names are accepted.                                                                                                                     |
+| `No genotype group is populated`, `Both genotype groups are populated` or `A genotype group must be complete` | Populate exactly one complete representation: `pgen`/`psam`/`pvar` or `bed`/`bim`/`fam`.                                                                                          |
+| `do not share one basename stem`                                                                              | Rename the members of the group so that they share one prefix.                                                                                                                    |
+| `Detected duplicate entries`                                                                                  | Keep one row for each `cohort_id` and each `analysis_id`.                                                                                                                         |
+| `undefined cohort_id`                                                                                         | Make the analysis row's `cohort_id` match one cohort-manifest identity exactly.                                                                                                   |
+| A binary `case_value` or `control_value` diagnostic                                                           | Supply both distinct source codes for a binary trait. Remove both from a quantitative row. The pipeline does not infer `trait_type` from phenotype values.                        |
 
 ### A process failed
 

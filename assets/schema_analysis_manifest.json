@@ -4,6 +4,7 @@
     "title": "nf-core/gwas pipeline - analysis manifest schema",
     "description": "Schema for the analysis manifest provided with params.input. One row declares one cohort and trait analysis unit.",
     "type": "array",
+    "uniqueEntries": ["analysis_id"],
     "items": {
         "type": "object",
         "additionalProperties": false,
@@ -12,7 +13,7 @@
                 "type": "string",
                 "pattern": "^\\S+$",
                 "description": "Unique identifier for the analysis unit and the focal identifier used in output paths and filenames.",
-                "errorMessage": "Analysis ID must be provided, must be unique across the analysis manifest and cannot contain spaces",
+                "errorMessage": "Analysis ID must be provided and cannot contain spaces",
                 "meta": ["id"]
             },
             "cohort_id": {
@@ -54,14 +55,14 @@
             "control_value": {
                 "type": ["string", "number"],
                 "pattern": "^\\S+$",
-                "description": "Optional source value used for controls on a binary trait.",
+                "description": "Source value used for controls; required for a binary trait and not allowed for a quantitative one.",
                 "errorMessage": "Control value must be a single token without spaces, for example '1' or 'Control'",
                 "meta": ["control_value"]
             },
             "case_value": {
                 "type": ["string", "number"],
                 "pattern": "^\\S+$",
-                "description": "Optional source value used for cases on a binary trait.",
+                "description": "Source value used for cases; required for a binary trait and not allowed for a quantitative one.",
                 "errorMessage": "Case value must be a single token without spaces, for example '2' or 'Case'",
                 "meta": ["case_value"]
             },
@@ -82,6 +83,44 @@
                 "errorMessage": "Categorical covariate file cannot contain spaces and must exist"
             }
         },
-        "required": ["analysis_id", "cohort_id", "trait_id", "trait_type", "phenotype", "phenotype_column"]
+        "required": ["analysis_id", "cohort_id", "trait_id", "trait_type", "phenotype", "phenotype_column"],
+        "allOf": [
+            {
+                "if": {
+                    "properties": {
+                        "trait_type": {
+                            "const": "binary"
+                        }
+                    },
+                    "required": ["trait_type"]
+                },
+                "then": {
+                    "required": ["case_value", "control_value"],
+                    "errorMessage": "A binary trait must declare case_value and control_value, the values used for cases and controls in the phenotype file"
+                }
+            },
+            {
+                "if": {
+                    "properties": {
+                        "trait_type": {
+                            "const": "quantitative"
+                        }
+                    },
+                    "required": ["trait_type"]
+                },
+                "then": {
+                    "properties": {
+                        "case_value": {
+                            "not": {},
+                            "errorMessage": "case_value is only allowed on a binary trait"
+                        },
+                        "control_value": {
+                            "not": {},
+                            "errorMessage": "control_value is only allowed on a binary trait"
+                        }
+                    }
+                }
+            }
+        ]
     }
 }

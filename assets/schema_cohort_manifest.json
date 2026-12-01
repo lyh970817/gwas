@@ -4,6 +4,7 @@
     "title": "nf-core/gwas pipeline - cohort manifest schema",
     "description": "Schema for the cohort manifest provided with params.cohort_manifest. One row declares one cohort-owned PLINK 2 or PLINK 1 genotype representation.",
     "type": "array",
+    "uniqueEntries": ["cohort_id"],
     "items": {
         "type": "object",
         "additionalProperties": false,
@@ -12,7 +13,7 @@
                 "type": "string",
                 "pattern": "^\\S+$",
                 "description": "Unique identifier for the cohort and the key used by the analysis manifest.",
-                "errorMessage": "Cohort ID must be provided, must be unique across the cohort manifest and cannot contain spaces",
+                "errorMessage": "Cohort ID must be provided and cannot contain spaces",
                 "meta": ["cohort"]
             },
             "genome_build": {
@@ -84,6 +85,36 @@
                 "errorMessage": "genotype_view_id must be 16 to 64 lowercase hexadecimal characters"
             }
         },
-        "required": ["cohort_id", "genome_build", "ancestry"]
+        "required": ["cohort_id", "genome_build", "ancestry"],
+        "allOf": [
+            {
+                "dependentRequired": {
+                    "pgen": ["psam", "pvar"],
+                    "psam": ["pgen", "pvar"],
+                    "pvar": ["pgen", "psam"],
+                    "bed": ["bim", "fam"],
+                    "bim": ["bed", "fam"],
+                    "fam": ["bed", "bim"]
+                },
+                "errorMessage": "A genotype group must be complete: supply all of pgen, psam and pvar, or all of bed, bim and fam"
+            },
+            {
+                "anyOf": [
+                    {
+                        "required": ["pgen"]
+                    },
+                    {
+                        "required": ["bed"]
+                    }
+                ],
+                "errorMessage": "No genotype group is populated: supply pgen, psam and pvar, or bed, bim and fam"
+            },
+            {
+                "not": {
+                    "required": ["pgen", "bed"]
+                },
+                "errorMessage": "Both genotype groups are populated: supply pgen, psam and pvar, or bed, bim and fam, not both"
+            }
+        ]
     }
 }

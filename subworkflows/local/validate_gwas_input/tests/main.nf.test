@@ -84,7 +84,7 @@ nextflow_workflow {
         }
     }
 
-    // A cohort that declares no view identity carries no `genotype_view_id` key at all, not a null one.
+    // An undeclared identity leaves the key absent rather than null.
     test("an undeclared genotype view identity leaves the key absent from analysis metadata") {
         tag "genotype_view_id"
 
@@ -132,30 +132,70 @@ nextflow_workflow {
         }
     }
 
-    // The pairing rule lives in the VALIDATE_GWAS_INPUT workflow body (main.nf), not in a resolver, so it has
-    // no function form. Its other half — a cohort manifest with no analysis manifest — stays at pipeline level
-    // in tests/relational_input_analyses.nf.test, where it also proves that a null analysis manifest (`--input`)
-    // passes nf-schema; this half needs no pipeline run to make its point and is asserted here instead.
-    test("an analysis manifest without a cohort manifest is rejected") {
-        tag "manifest_pairing"
+    // Row rules enforced by the manifest schemas through samplesheetToList; nf-schema reports every failing row.
+    test("the cohort manifest schema refuses incomplete, missing, doubled and duplicate genotype declarations") {
+        tag "manifest_schema"
 
         when {
             workflow {
                 """
-                input[0] = null
-                input[1] = file('${RELATIONAL.analyses(outputDir, 'analysis_only')}', checkIfExists: true)
+                input[0] = file('${RELATIONAL.cohorts(outputDir, 'cohort_schema_rules', { rows ->
+                    def bfile = RELATIONAL.cohort('example_bfile')
+                    rows[0].cohort_id = 'no_group'
+                    rows[0].pgen = ''
+                    rows[0].psam = ''
+                    rows[0].pvar = ''
+                    def both = RELATIONAL.cohort('example_pgen') + [cohort_id: 'both_groups', bed: bfile.bed, bim: bfile.bim, fam: bfile.fam]
+                    def partial = RELATIONAL.cohort('example_pgen') + [cohort_id: 'partial_group', psam: '']
+                    rows.addAll([both, partial, RELATIONAL.cohort('example_pgen'), RELATIONAL.cohort('example_pgen')])
+                })}', checkIfExists: true)
+                input[1] = file('${RELATIONAL.analyses(outputDir, 'cohort_schema_rules')}', checkIfExists: true)
                 """
             }
         }
 
         then {
-            def report = VALIDATION.console(workflow)
+            def console = (workflow.stdout + workflow.stderr).join('\n')
             assertAll(
-                { assert !workflow.success },
-                { assert report.contains('the analysis manifest --input') },
-                { assert report.contains('--cohort_manifest is missing; linked manifests require both') },
+                { assert workflow.failed },
+                { assert console.contains('-> Entry 1: Value does not match against any of the schemas (No genotype group is populated') },
+                { assert console.contains('-> Entry 2: Value matches against given schema but it must not (Both genotype groups are populated') },
+                { assert console.contains('-> Entry 3: Object does not have some of the required properties [psam] (A genotype group must be complete') },
+                { assert console.contains('-> Entry 5: Detected duplicate entries: [cohort_id:example_pgen]') },
             )
         }
     }
 
+    test("the analysis manifest schema refuses misdeclared trait codes and duplicate analyses") {
+        tag "manifest_schema"
+
+        when {
+            workflow {
+                """
+                input[0] = file('${RELATIONAL.cohorts(outputDir, 'analysis_schema_rules')}', checkIfExists: true)
+                input[1] = file('${RELATIONAL.analyses(outputDir, 'analysis_schema_rules', { rows ->
+                    def binary = RELATIONAL.analysis('example_pgen_bt')
+                    rows[0].case_value = '2'
+                    rows.addAll([
+                        binary + [analysis_id: 'binary_without_case', case_value: ''],
+                        binary + [analysis_id: 'binary_without_control', control_value: ''],
+                        RELATIONAL.analysis('example_pgen_qt') + [control_value: '1'],
+                    ])
+                })}', checkIfExists: true)
+                """
+            }
+        }
+
+        then {
+            def console = (workflow.stdout + workflow.stderr).join('\n')
+            assertAll(
+                { assert workflow.failed },
+                { assert console.contains("-> Entry 1: Error for field 'case_value' (2): Value matches against given schema but it must not (case_value is only allowed on a binary trait)") },
+                { assert console.contains('-> Entry 2: Missing required field(s): case_value (A binary trait must declare case_value and control_value') },
+                { assert console.contains('-> Entry 3: Missing required field(s): control_value (A binary trait must declare case_value and control_value') },
+                { assert console.contains("-> Entry 4: Error for field 'control_value' (1): Value matches against given schema but it must not (control_value is only allowed on a binary trait)") },
+                { assert console.contains('-> Entry 4: Detected duplicate entries: [analysis_id:example_pgen_qt]') },
+            )
+        }
+    }
 }

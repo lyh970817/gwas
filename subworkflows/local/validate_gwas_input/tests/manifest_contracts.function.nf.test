@@ -5,9 +5,7 @@ nextflow_function {
     tag "function"
     tag "input"
 
-    // nf-schema applies the schema contract but cannot distinguish repeated names once it has built a map, so
-    // the header is read as CSV solely to preserve that one piece of ingress information. The manifest here is
-    // written by the test rather than taken from a fixture: the rule reads the header row and nothing else.
+    // nf-schema reads each row into a map and so cannot see a repeated header column.
     test("a manifest header that repeats a column is refused before schema map conversion") {
         function "validateUniqueSamplesheetHeaders"
 
@@ -25,11 +23,11 @@ nextflow_function {
         }
 
         then {
-            def report = VALIDATION.console(function)
+            def console = (function.stdout + function.stderr).join('\n')
             assertAll(
                 { assert function.failed },
-                { assert report.contains("Cohort manifest") },
-                { assert report.contains("header row 1 repeats column 'pgen'") },
+                { assert console.contains("Cohort manifest") },
+                { assert console.contains("header row 1 repeats column 'pgen'") },
             )
         }
     }

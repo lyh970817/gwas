@@ -5,13 +5,9 @@ nextflow_function {
     tag "function"
     tag "input"
 
-    // `validateRelationalInput` is the entry point that renders the diagnostic a researcher reads: the
-    // "<manifest> row N (<id> 'x'), field 'y': <reason>" prefix is produced by the `reject` closures in the
-    // resolvers, not by the rule functions themselves, so the rules are exercised through it rather than by
-    // calling `validateTraitColumns` and friends with a stub closure. The rows are the shape
-    // `samplesheetToList` produces: `[meta, <positional cells in schema order>]`, with an absent cell as the
-    // empty list nf-schema emits. No genotype or phenotype is opened. The schemas are read because the
-    // positional column order is derived from them.
+    // Rows have the shape samplesheetToList returns, `[meta, <positional cells in schema order>]`, with an
+    // absent cell as an empty list. The rules are exercised through `validateRelationalInput` so that the
+    // asserted message includes the row prefix a user reads.
 
     def COHORT_MANIFEST = 'cohorts.csv'
     def ANALYSIS_MANIFEST = 'analyses.csv'
@@ -86,36 +82,12 @@ nextflow_function {
         }
     }
 
-    // Every rule below rejects one row of one manifest, so each scenario mutates the analysis meta of a single
-    // row against a single valid cohort and asserts the whole rendered diagnostic, prefix included.
     def analysisRowRejections = [
-        [
-            name: 'a binary analysis without a case source code',
-            binary: true,
-            meta: [case_value: []],
-            expected: "  - analyses.csv row 2 (analysis_id 'example_pgen_bt'), field 'case_value': a binary trait must declare the value used for cases in the phenotype file",
-        ],
-        [
-            name: 'a binary analysis without a control source code',
-            binary: true,
-            meta: [control_value: []],
-            expected: "  - analyses.csv row 2 (analysis_id 'example_pgen_bt'), field 'control_value': a binary trait must declare the value used for controls in the phenotype file",
-        ],
         [
             name: 'a binary analysis with identical case and control source codes',
             binary: true,
             meta: [case_value: '1'],
             expected: "  - analyses.csv row 2 (analysis_id 'example_pgen_bt'), fields 'case_value', 'control_value': binary case_value and control_value must be distinct source codes",
-        ],
-        [
-            name: 'a quantitative analysis with a case source code',
-            meta: [case_value: '2'],
-            expected: "  - analyses.csv row 2 (analysis_id 'example_pgen_qt'), field 'case_value': case_value has no meaning on a quantitative trait, remove it or set trait_type to 'binary'",
-        ],
-        [
-            name: 'a quantitative analysis with a control source code',
-            meta: [control_value: '1'],
-            expected: "  - analyses.csv row 2 (analysis_id 'example_pgen_qt'), field 'control_value': control_value has no meaning on a quantitative trait, remove it or set trait_type to 'binary'",
         ],
         [
             name: 'an analysis naming an undefined cohort',
@@ -142,38 +114,17 @@ nextflow_function {
             }
 
             then {
-                def report = VALIDATION.console(function)
+                def console = (function.stdout + function.stderr).join('\n')
                 assertAll(
                     { assert function.failed },
-                    { assert report.contains('Validation of linked manifests failed') },
-                    { assert report.contains(scenario.expected) },
+                    { assert console.contains('Validation of linked manifests failed') },
+                    { assert console.contains(scenario.expected) },
                 )
             }
         }
     }
 
-    // The genotype-group rules exist because every PLINK-fileset consumer would otherwise fail deep
-    // inside preparation with a message that names no cohort.
     def cohortRowRejections = [
-        [
-            name: 'no genotype representation',
-            cells: [pgen: [], psam: [], pvar: []],
-            expected: "  - cohorts.csv row 2 (cohort_id 'example_pgen'), fields 'pgen', 'psam', 'pvar', 'bed', 'bim', 'fam': no genotype group is populated, supply exactly one of pgen/psam/pvar or bed/bim/fam",
-        ],
-        [
-            name: 'more than one genotype representation',
-            cells: [
-                bed: '/fixtures/genotypes/example_all.bed',
-                bim: '/fixtures/genotypes/example_all.bim',
-                fam: '/fixtures/genotypes/example_all.fam',
-            ],
-            expected: "  - cohorts.csv row 2 (cohort_id 'example_pgen'), field 'bed': a second genotype group is populated on this row, supply exactly one of pgen/psam/pvar or bed/bim/fam",
-        ],
-        [
-            name: 'an incomplete multi-file representation',
-            cells: [psam: []],
-            expected: "  - cohorts.csv row 2 (cohort_id 'example_pgen'), field 'psam': genotype group 'plink2' is only partly populated, all of pgen, psam, pvar are required together",
-        ],
         [
             name: 'a genotype group whose members do not share one basename stem',
             cells: [pvar: '/fixtures/genotypes/example_chr1.pvar'],
@@ -199,93 +150,12 @@ nextflow_function {
             }
 
             then {
-                def report = VALIDATION.console(function)
+                def console = (function.stdout + function.stderr).join('\n')
                 assertAll(
                     { assert function.failed },
-                    { assert report.contains(scenario.expected) },
+                    { assert console.contains(scenario.expected) },
                 )
             }
-        }
-    }
-
-    // Two rows sharing a `cohort_id` are one cohort, so their definitions must agree; without the comparison
-    // the second row would be discarded silently and the cohort prepared from whichever was read first.
-    def duplicateCohortRejections = [
-        [
-            name: 'an identical duplicate cohort definition',
-            first: [:],
-            second: [:],
-            first_cells: [:],
-            second_cells: [:],
-            expected: "  - cohorts.csv row 3 (cohort_id 'example_pgen'), field 'cohort_id': duplicate cohort_id 'example_pgen', identical definition on row 2",
-        ],
-        [
-            name: 'a duplicate cohort definition whose ancestry conflicts',
-            first: [:],
-            second: [ancestry: 'AFR'],
-            first_cells: [:],
-            second_cells: [:],
-            expected: "  - cohorts.csv row 3 (cohort_id 'example_pgen'), field 'cohort_id': duplicate cohort_id 'example_pgen' conflicts with row 2 in field 'ancestry'",
-        ],
-        [
-            name: 'a duplicate cohort definition whose genotype view identity conflicts',
-            first: [:],
-            second: [:],
-            first_cells: [genotype_view_id: '52d1d326413775cd'],
-            second_cells: [genotype_view_id: 'ab1d1d326413775c'],
-            expected: "  - cohorts.csv row 3 (cohort_id 'example_pgen'), field 'cohort_id': duplicate cohort_id 'example_pgen' conflicts with row 2 in field 'genotype_view_id'",
-        ],
-    ]
-
-    duplicateCohortRejections.each { scenario ->
-        test("linked manifests reject ${scenario.name}") {
-            function "validateRelationalInput"
-
-            when {
-                function {
-                    """
-                    input[0] = ${[cohortRow(scenario.first, scenario.first_cells), cohortRow(scenario.second, scenario.second_cells)].inspect()}
-                    input[1] = ${[analysisRow()].inspect()}
-                    input[2] = '${COHORT_MANIFEST}'
-                    input[3] = '${ANALYSIS_MANIFEST}'
-                    input[4] = '${projectDir}/assets/schema_cohort_manifest.json'
-                    input[5] = '${projectDir}/assets/schema_analysis_manifest.json'
-                    """
-                }
-            }
-
-            then {
-                def report = VALIDATION.console(function)
-                assertAll(
-                    { assert function.failed },
-                    { assert report.contains(scenario.expected) },
-                )
-            }
-        }
-    }
-
-    test("linked manifests reject a duplicate analysis identity by row") {
-        function "validateRelationalInput"
-
-        when {
-            function {
-                """
-                input[0] = ${[cohortRow()].inspect()}
-                input[1] = ${[analysisRow(), analysisRow([trait: 'QT2'])].inspect()}
-                input[2] = '${COHORT_MANIFEST}'
-                input[3] = '${ANALYSIS_MANIFEST}'
-                input[4] = '${projectDir}/assets/schema_cohort_manifest.json'
-                input[5] = '${projectDir}/assets/schema_analysis_manifest.json'
-                """
-            }
-        }
-
-        then {
-            def report = VALIDATION.console(function)
-            assertAll(
-                { assert function.failed },
-                { assert report.contains("  - analyses.csv row 3 (analysis_id 'example_pgen_qt'), field 'analysis_id': duplicate analysis_id 'example_pgen_qt', already declared on row 2") },
-            )
         }
     }
 
